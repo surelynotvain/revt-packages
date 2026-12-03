@@ -13,7 +13,7 @@ revpak install doom    # install something
 
 | Where | What |
 |---|---|
-| [Release `x86_64`](../../releases/tag/x86_64) | The packages and the repository index RevT reads |
+| [Release `x86_64`](../../releases/tag/x86_64) | The packages and revpak's index of them (`revt.index.zst`, signed with Ed25519: revpak checks the signature and every package's SHA-256). `revt.db` is the index RevT 0.2 reads, to update to the current revpak |
 | [Release `sources`](../../releases/tag/sources) | The exact upstream source archives the packages are built from |
 | [`recipes/`](recipes) | How each package is built: build scripts, patches and configuration |
 
