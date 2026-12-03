@@ -6,9 +6,10 @@
 pkgname=doom
 _commit=e52885ff8a4cba99586c33b09339a9a56a69c041
 pkgver=0.20261021
-pkgrel=1
+pkgrel=2
 pkgdesc="DOOM on the console: id Software's engine (fbDOOM) with shareware Episode 1"
 arch=(x86_64)
+groups=(games)
 url="https://github.com/maximevince/fbDOOM"
 license=(GPL-2.0-only LicenseRef-DOOM-shareware)
 depends=(glibc kbd util-linux python)
