@@ -1,9 +1,10 @@
 # RevT core: htop, the interactive process viewer (BLFS 13.1 has it too)
 pkgname=htop
 pkgver=3.5.3
-pkgrel=1
+pkgrel=2
 pkgdesc="Interactive process viewer"
 arch=(x86_64)
+groups=(tools)
 url="https://htop.dev/"
 license=(GPL-2.0-or-later)
 depends=(glibc ncurses)
