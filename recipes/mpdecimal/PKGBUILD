@@ -1,0 +1,23 @@
+# RevT core: decimal arithmetic, used by Python's decimal module (LFS 13.1)
+pkgname=mpdecimal
+pkgver=4.0.1
+pkgrel=1
+pkgdesc="Arbitrary-precision decimal floating-point library"
+arch=(x86_64)
+url="https://www.bytereef.org/mpdecimal/"
+license=(BSD-2-Clause)
+depends=(glibc gcc-libs)
+source=(mpdecimal-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd mpdecimal-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+package() {
+  cd mpdecimal-$pkgver
+  make DESTDIR="$pkgdir" install
+  rm -f "$pkgdir"/usr/lib/libmpdec*.a
+}

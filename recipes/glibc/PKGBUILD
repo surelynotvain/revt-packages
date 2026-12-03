@@ -1,0 +1,89 @@
+# RevT core: the GNU C library (LFS 13.1 §8.5)
+pkgname=glibc
+pkgver=2.44
+pkgrel=1
+pkgdesc="GNU C Library"
+arch=(x86_64)
+url="https://www.gnu.org/software/libc/"
+license=(GPL-2.0-or-later LGPL-2.1-or-later)
+depends=(filesystem tzdata)
+backup=(etc/ld.so.conf etc/nsswitch.conf)
+# glibc can't be built with LTO, and applies _FORTIFY_SOURCE itself.
+# --enable-cet is required because makepkg's -fcf-protection turns on the CET
+# code paths; it also gives RevT shadow-stack support.
+options=(!lto)
+source=(glibc-$pkgver.tar.xz glibc-fhs-1.patch glibc-$pkgver-upstream_fixes-1.patch)
+sha256sums=(SKIP SKIP SKIP)
+
+prepare() {
+  cd glibc-$pkgver
+  patch -Np1 -i ../glibc-fhs-1.patch
+  patch -Np1 -i ../glibc-$pkgver-upstream_fixes-1.patch
+}
+
+build() {
+  # glibc refuses -D_FORTIFY_SOURCE in CFLAGS; --enable-fortify-source does it properly
+  CFLAGS=${CFLAGS/-Wp,-D_FORTIFY_SOURCE=3/}
+  CXXFLAGS=${CXXFLAGS/-Wp,-D_FORTIFY_SOURCE=3/}
+  CXXFLAGS=${CXXFLAGS/-Wp,-D_GLIBCXX_ASSERTIONS/}
+  mkdir -p build && cd build
+  # ldconfig and sln go in /usr/sbin (merged /usr), not /sbin
+  echo 'rootsbindir=/usr/sbin' >configparms
+  ../glibc-$pkgver/configure \
+    --prefix=/usr \
+    --disable-werror \
+    --disable-nscd \
+    libc_cv_slibdir=/usr/lib \
+    --enable-stack-protector=strong \
+    --enable-bind-now \
+    --enable-fortify-source \
+    --enable-cet \
+    --enable-kernel=5.10
+  make
+}
+
+check() {
+  cd build
+  make check || true # informational, as in the book: a few tests always fail in a chroot
+}
+
+package() {
+  cd build
+  sed '/test-installation/s@$(PERL)@echo not running@' -i ../glibc-$pkgver/Makefile
+  make DESTDIR="$pkgdir" install
+  sed '/RTLDLIST=/s@/usr@@g' -i "$pkgdir/usr/bin/ldd"
+  rm -f "$pkgdir"/etc/ld.so.cache "$pkgdir"/usr/sbin/nscd
+
+  # The ABI path of the dynamic loader
+  install -dm755 "$pkgdir/lib64"
+  ln -sf ../lib/ld-linux-x86-64.so.2 "$pkgdir/lib64/ld-linux-x86-64.so.2"
+  ln -sf ../lib/ld-linux-x86-64.so.2 "$pkgdir/lib64/ld-lsb-x86-64.so.3"
+
+  cat >"$pkgdir/etc/ld.so.conf" <<'EOF'
+/usr/local/lib
+/opt/lib
+include /etc/ld.so.conf.d/*.conf
+EOF
+  install -dm755 "$pkgdir/etc/ld.so.conf.d"
+
+  cat >"$pkgdir/etc/nsswitch.conf" <<'EOF'
+passwd: files systemd
+group: files systemd
+shadow: files systemd
+
+hosts: mymachines resolve [!UNAVAIL=return] files myhostname dns
+networks: files
+
+protocols: files
+services: files
+ethers: files
+rpc: files
+EOF
+
+  # Only C.UTF-8 and en_US.UTF-8 are compiled in (the book compiles ~40, 200+ MB).
+  # Add more with: localedef -i <locale> -f UTF-8 <locale>.UTF-8
+  install -dm755 "$pkgdir/usr/lib/locale"
+  export I18NPATH="$pkgdir/usr/share/i18n"
+  "$pkgdir/usr/bin/localedef" --prefix="$pkgdir" -i C -f UTF-8 C.UTF-8 || true
+  "$pkgdir/usr/bin/localedef" --prefix="$pkgdir" -i en_US -f UTF-8 en_US.UTF-8
+}

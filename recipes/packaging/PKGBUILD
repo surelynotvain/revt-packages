@@ -1,0 +1,22 @@
+# RevT core: Python packaging utilities (LFS 13.1)
+pkgname=packaging
+pkgver=26.3
+pkgrel=1
+pkgdesc="Python packaging utilities"
+arch=(any)
+url="https://pypi.org/project/packaging/"
+license=("Apache-2.0 OR BSD-2-Clause")
+depends=(python)
+source=(packaging-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd packaging-$pkgver
+  pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps "$PWD"
+}
+
+package() {
+  cd packaging-$pkgver
+  pip3 install --root="$pkgdir" --prefix=/usr --no-index --no-deps --ignore-installed \
+    --no-warn-script-location dist/*.whl
+}

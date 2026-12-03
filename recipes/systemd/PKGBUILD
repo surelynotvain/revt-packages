@@ -1,0 +1,59 @@
+# RevT core: systemd init, udev, journald, networkd, resolved, logind (LFS 13.1 §8.78)
+pkgname=systemd
+pkgver=261.2
+pkgrel=2
+pkgdesc="System and service manager"
+arch=(x86_64)
+url="https://systemd.io/"
+license=(LGPL-2.1-or-later GPL-2.0-or-later)
+depends=(glibc acl libcap libxcrypt kmod openssl xz zstd lz4 zlib bzip2 pcre2 util-linux)
+makedepends=(meson ninja jinja2 pyelftools)
+provides=(udev libsystemd libudev)
+backup=(etc/systemd/{journald,logind,networkd,resolved,sleep,system,timesyncd,user,oomd}.conf)
+install=systemd.install
+source=(systemd-$pkgver.tar.gz systemd-man-pages-$pkgver.tar.xz)
+noextract=(systemd-man-pages-$pkgver.tar.xz)
+sha256sums=(SKIP SKIP)
+
+build() {
+  # systemd-boot is built (it needs pyelftools). Not yet: PAM (arrives with the desktop
+  # stack), ukify (needs pefile), homed and sysupdate (not used by RevT).
+  meson setup systemd-$pkgver build \
+    --prefix=/usr \
+    --buildtype=plain \
+    -D mode=release \
+    -D docdir=/usr/share/doc/systemd-$pkgver \
+    -D default-dnssec=no \
+    -D firstboot=false \
+    -D install-tests=false \
+    -D tests=false \
+    -D ldconfig=false \
+    -D sysusers=true \
+    -D rpmmacrosdir=no \
+    -D homed=disabled \
+    -D sysupdate=disabled \
+    -D ukify=disabled \
+    -D bootloader=enabled \
+    -D sbat-distro=revt \
+    -D sbat-distro-summary=RevT \
+    -D sbat-distro-url=https://revt.invalid/ \
+    -D man=disabled \
+    -D pam=disabled \
+    -D sysupdated=disabled \
+    -D dev-kvm-mode=0660 \
+    -D nobody-group=nogroup \
+    -D default-kill-user-processes=false \
+    -D fallback-hostname=revt \
+    -D support-url=https://revt.invalid/support
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+  # Prebuilt man pages (building them needs the DocBook toolchain)
+  install -d "$pkgdir/usr/share/man"
+  tar -xf "$srcdir/systemd-man-pages-$pkgver.tar.xz" --no-same-owner --strip-components=1 \
+    -C "$pkgdir/usr/share/man"
+  # No machine ID in the package: each installed system generates its own on first boot
+  rm -f "$pkgdir/etc/machine-id"
+}

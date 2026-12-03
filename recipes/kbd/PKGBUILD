@@ -1,0 +1,30 @@
+# RevT core: console keymaps and fonts (LFS 13.1 §8.69)
+pkgname=kbd
+pkgver=2.10.0
+pkgrel=1
+pkgdesc="Console keyboard maps, fonts and tools"
+arch=(x86_64)
+url="https://kbd-project.org/"
+license=(GPL-2.0-or-later)
+depends=(glibc)
+source=(kbd-$pkgver.tar.xz kbd-$pkgver-backspace-1.patch)
+sha256sums=(SKIP SKIP)
+
+prepare() {
+  cd kbd-$pkgver
+  patch -Np1 -i ../kbd-$pkgver-backspace-1.patch # consistent Backspace/Delete
+  # resizecons doesn't work on modern systems
+  sed -i '/RESIZECONS_PROGS=/s/yes/no/' configure
+  sed -i 's/resizecons.8 //' docs/man/man8/Makefile.in
+}
+
+build() {
+  cd kbd-$pkgver
+  ./configure --prefix=/usr --disable-vlock
+  make
+}
+
+package() {
+  cd kbd-$pkgver
+  make DESTDIR="$pkgdir" install
+}

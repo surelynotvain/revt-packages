@@ -1,0 +1,24 @@
+# RevT core: Applies diff files to originals (LFS 13.1 §8.72)
+pkgname=patch
+pkgver=2.8
+pkgrel=1
+pkgdesc="Applies diff files to originals"
+arch=(x86_64)
+url="https://savannah.gnu.org/projects/patch/"
+license=(GPL-3.0-or-later)
+depends=(glibc attr)
+source=(patch-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd patch-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+check() { cd patch-$pkgver && make check; }
+
+package() {
+  cd patch-$pkgver
+  make DESTDIR="$pkgdir" install
+}

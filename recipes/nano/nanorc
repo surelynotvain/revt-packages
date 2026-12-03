@@ -1,0 +1,6 @@
+# nano settings for everyone (yours go in ~/.config/nano/nanorc). See: man nanorc
+# Syntax colours for common file types
+include "/usr/share/nano/*.nanorc"
+# Show the cursor position and a help line with the main shortcuts
+set constantshow
+set indicator

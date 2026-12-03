@@ -1,0 +1,27 @@
+# RevT core: pacman, the package engine under revpak
+pkgname=pacman
+pkgver=7.1.0
+pkgrel=1
+pkgdesc="Package manager engine (used through revpak)"
+arch=(x86_64)
+url="https://pacman.archlinux.page/"
+license=(GPL-2.0-or-later)
+depends=(bash glibc libarchive curl openssl fakeroot coreutils gawk grep sed tar xz zstd file)
+# RevT's own pacman.conf and makepkg.conf stay in place; pacman's samples land as .pacnew.
+# TODO: ship RevT's configs from this package, and enable gpgme once GnuPG is packaged.
+backup=(etc/pacman.conf etc/makepkg.conf)
+source=(pacman-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  meson setup pacman-$pkgver build \
+    --prefix=/usr --sysconfdir=/etc --localstatedir=/var --buildtype=plain \
+    -D crypto=openssl -D curl=enabled -D gpgme=disabled -D i18n=false -D doc=disabled \
+    -D scriptlet-shell=/usr/bin/bash -D ldconfig=/usr/sbin/ldconfig \
+    -D pkg-ext=.pkg.tar.zst
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

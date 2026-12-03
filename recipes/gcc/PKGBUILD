@@ -1,0 +1,81 @@
+# RevT core: the GNU Compiler Collection, C and C++ (LFS 13.1 §8.30)
+# Release builds use profile-guided optimisation and LTO (profiledbootstrap +
+# bootstrap-lto): the compiler builds itself several times, trains on its own build,
+# and is rebuilt from that profile, making every later package build faster
+# (about 45 minutes instead of 6). Dev builds compile it once, as LFS does.
+pkgname=gcc
+pkgver=16.2.0
+pkgrel=1
+pkgdesc="GNU Compiler Collection (C and C++)"
+arch=(x86_64)
+url="https://gcc.gnu.org/"
+license=(GPL-3.0-or-later LGPL-3.0-or-later "GPL-3.0-or-later WITH GCC-exception-3.1")
+depends=(glibc binutils gmp mpfr mpc zlib zstd)
+provides=(gcc-libs cc)
+# LTO is applied by bootstrap-lto; static C++ runtimes stay available.
+options=(!lto staticlibs)
+source=(gcc-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+prepare() {
+  cd gcc-$pkgver
+  # 64-bit libraries go in /usr/lib, not /usr/lib64
+  sed -e '/m64=/s/lib64/lib/' -i.orig gcc/config/i386/t-linux64
+}
+
+build() {
+  # Target libraries trip over -Werror=format-security in a few places
+  CFLAGS=${CFLAGS/-Werror=format-security/}
+  CXXFLAGS=${CXXFLAGS/-Werror=format-security/}
+  local bootstrap=(--disable-bootstrap)
+  if [[ "$REVT_PROFILE" == release ]]; then
+    bootstrap=(--enable-bootstrap --with-build-config=bootstrap-lto --enable-link-serialization=1)
+  fi
+  mkdir -p build && cd build
+  ../gcc-$pkgver/configure \
+    --prefix=/usr \
+    LD=ld \
+    --enable-languages=c,c++ \
+    "${bootstrap[@]}" \
+    --enable-default-pie \
+    --enable-default-ssp \
+    --enable-host-pie \
+    --enable-cet=auto \
+    --enable-checking=release \
+    --enable-clocale=gnu \
+    --enable-gnu-indirect-function \
+    --enable-linker-build-id \
+    --enable-lto \
+    --enable-plugin \
+    --enable-shared \
+    --enable-threads=posix \
+    --disable-libstdcxx-pch \
+    --disable-multilib \
+    --disable-fixincludes \
+    --disable-werror \
+    --with-system-zlib \
+    --with-linker-hash-style=gnu
+  if [[ "$REVT_PROFILE" == release ]]; then
+    make STAGE1_CFLAGS="-O2" BOOT_CFLAGS="$CFLAGS" BOOT_LDFLAGS="$LDFLAGS" \
+      LDFLAGS_FOR_TARGET="$LDFLAGS" profiledbootstrap
+  else
+    make
+  fi
+}
+
+check() { cd build && make -k check; }
+
+package() {
+  cd build
+  make DESTDIR="$pkgdir" install
+  local triplet
+  triplet=$(./gcc/xgcc -dumpmachine)
+  ln -s gcc "$pkgdir/usr/bin/cc"
+  ln -sr "$pkgdir/usr/bin/cpp" "$pkgdir/usr/lib/cpp"
+  ln -s gcc.1 "$pkgdir/usr/share/man/man1/cc.1"
+  # Let ar, nm and ranlib handle LTO objects
+  install -d "$pkgdir/usr/lib/bfd-plugins"
+  ln -sf "../../libexec/gcc/$triplet/$pkgver/liblto_plugin.so" "$pkgdir/usr/lib/bfd-plugins/"
+  install -d "$pkgdir/usr/share/gdb/auto-load/usr/lib"
+  mv "$pkgdir"/usr/lib/*gdb.py "$pkgdir/usr/share/gdb/auto-load/usr/lib/"
+}

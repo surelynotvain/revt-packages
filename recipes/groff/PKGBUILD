@@ -1,0 +1,22 @@
+# RevT core: GNU troff, formats man pages (LFS 13.1 §8.65)
+pkgname=groff
+pkgver=1.24.1
+pkgrel=1
+pkgdesc="GNU troff text-formatting system"
+arch=(x86_64)
+url="https://www.gnu.org/software/groff/"
+license=(GPL-3.0-or-later)
+depends=(glibc gcc-libs perl)
+source=(groff-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd groff-$pkgver
+  PAGE=A4 ./configure --prefix=/usr
+  make
+}
+
+package() {
+  cd groff-$pkgver
+  make DESTDIR="$pkgdir" install
+}

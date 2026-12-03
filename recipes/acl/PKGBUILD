@@ -1,0 +1,22 @@
+# RevT core: POSIX access control lists (LFS 13.1 §8.26)
+pkgname=acl
+pkgver=2.4.0
+pkgrel=1
+pkgdesc="Access control list tools and library"
+arch=(x86_64)
+url="https://savannah.nongnu.org/projects/acl"
+license=(LGPL-2.1-or-later GPL-2.0-or-later)
+depends=(attr)
+source=(acl-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd acl-$pkgver
+  ./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/acl-$pkgver
+  make
+}
+
+package() {
+  cd acl-$pkgver
+  make DESTDIR="$pkgdir" install
+}

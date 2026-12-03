@@ -1,0 +1,25 @@
+# RevT core: curl, used by pacman for downloads
+pkgname=curl
+pkgver=8.23.0
+pkgrel=1
+pkgdesc="Command-line tool and library for transferring data with URLs"
+arch=(x86_64)
+url="https://curl.se/"
+license=(curl)
+depends=(glibc openssl zlib zstd)
+provides=(libcurl.so)
+source=(curl-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd curl-$pkgver
+  # TODO: libpsl and nghttp2 (HTTP/2) arrive with the networking stack
+  ./configure --prefix=/usr --disable-static --with-openssl --without-libpsl \
+    --enable-threaded-resolver --with-ca-path=/etc/ssl/certs
+  make
+}
+
+package() {
+  cd curl-$pkgver
+  make DESTDIR="$pkgdir" install
+}

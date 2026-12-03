@@ -1,0 +1,24 @@
+# RevT core: XML parsing library (LFS 13.1 §8.41)
+pkgname=expat
+pkgver=2.8.3
+pkgrel=1
+pkgdesc="XML parsing library"
+arch=(x86_64)
+url="https://libexpat.github.io/"
+license=(MIT)
+depends=(glibc)
+source=(expat-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd expat-$pkgver
+  ./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/expat-$pkgver
+  make
+}
+
+check() { cd expat-$pkgver && make check; }
+
+package() {
+  cd expat-$pkgver
+  make DESTDIR="$pkgdir" install
+}

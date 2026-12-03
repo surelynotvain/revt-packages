@@ -1,0 +1,29 @@
+# RevT core: OpenSSL, TLS and cryptography (LFS 13.1 §8.48)
+pkgname=openssl
+pkgver=4.0.1
+pkgrel=1
+pkgdesc="TLS/SSL and cryptography toolkit"
+arch=(x86_64)
+url="https://www.openssl.org/"
+license=(Apache-2.0)
+depends=(glibc)
+backup=(etc/ssl/openssl.cnf)
+source=(openssl-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd openssl-$pkgver
+  # Configure takes CFLAGS/LDFLAGS from makepkg's environment. enable-ktls lets
+  # the kernel do TLS encryption for sendfile(); the nistp code is a fast path
+  # for common elliptic curves on 64-bit CPUs.
+  ./Configure --prefix=/usr --openssldir=/etc/ssl --libdir=lib \
+    shared enable-ktls enable-ec_nistp_64_gcc_128 linux-x86_64
+  make
+}
+
+check() { cd openssl-$pkgver && HARNESS_JOBS=$(nproc) make test; }
+
+package() {
+  cd openssl-$pkgver
+  make DESTDIR="$pkgdir" MANSUFFIX=ssl install_sw install_ssldirs install_man_docs
+}

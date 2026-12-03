@@ -1,0 +1,24 @@
+# RevT core: bc (LFS 13.1 §8.14)
+pkgname=bc
+pkgver=7.0.3
+pkgrel=1
+pkgdesc="Arbitrary-precision calculator language"
+arch=(x86_64)
+url="https://git.gavinhoward.com/gavin/bc"
+license=(BSD-2-Clause)
+depends=(glibc readline)
+source=(bc-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd bc-$pkgver
+  CC='gcc -std=c99' ./configure --prefix=/usr -G -O3 -r
+  make
+}
+
+check() { cd bc-$pkgver && make test; }
+
+package() {
+  cd bc-$pkgver
+  make DESTDIR="$pkgdir" install
+}

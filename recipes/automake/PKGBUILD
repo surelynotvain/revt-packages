@@ -1,0 +1,19 @@
+# RevT core: GNU automake (LFS 13.1 §8.47)
+pkgname=automake
+pkgver=1.18.1
+pkgrel=1
+pkgdesc="Generates Makefile.in files"
+arch=(any)
+url="https://www.gnu.org/software/automake/"
+license=(GPL-2.0-or-later)
+depends=(perl autoconf)
+source=(automake-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd automake-$pkgver
+  ./configure --prefix=/usr --docdir=/usr/share/doc/automake-$pkgver
+  make
+}
+check() { cd automake-$pkgver && make -j"$(nproc)" check; }
+package() { cd automake-$pkgver && make DESTDIR="$pkgdir" install; }

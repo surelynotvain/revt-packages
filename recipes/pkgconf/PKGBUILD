@@ -1,0 +1,25 @@
+# RevT core: pkgconf, the pkg-config implementation (LFS 13.1 §8.20)
+pkgname=pkgconf
+pkgver=3.0.5
+pkgrel=1
+pkgdesc="Finds compiler and linker flags for installed libraries (pkg-config)"
+arch=(x86_64)
+url="https://github.com/pkgconf/pkgconf"
+license=(ISC)
+depends=(glibc)
+provides=(pkg-config)
+source=(pkgconf-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd pkgconf-$pkgver
+  ./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/pkgconf-$pkgver
+  make
+}
+
+package() {
+  cd pkgconf-$pkgver
+  make DESTDIR="$pkgdir" install
+  ln -sf pkgconf "$pkgdir/usr/bin/pkg-config"
+  ln -sf pkgconf.1 "$pkgdir/usr/share/man/man1/pkg-config.1"
+}

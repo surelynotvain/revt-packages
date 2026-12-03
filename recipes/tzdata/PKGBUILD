@@ -1,0 +1,28 @@
+# RevT core: time zone database (LFS 13.1 §8.5.2.2, split out of glibc as its own package)
+pkgname=tzdata
+pkgver=2026c
+pkgrel=1
+pkgdesc="Time zone and daylight-saving data"
+arch=(any)
+url="https://www.iana.org/time-zones"
+license=(LicenseRef-tz)
+source=(tzdata$pkgver.tar.gz)
+noextract=(tzdata$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+prepare() {
+  mkdir -p tz && tar -xf tzdata$pkgver.tar.gz -C tz   # the tarball has no top-level folder
+}
+
+package() {
+  cd tz
+  local zi="$pkgdir/usr/share/zoneinfo" tz
+  install -dm755 "$zi"/{posix,right}
+  for tz in etcetera southamerica northamerica europe africa antarctica asia australasia backward; do
+    zic -L /dev/null -d "$zi" $tz
+    zic -L /dev/null -d "$zi/posix" $tz
+    zic -L leapseconds -d "$zi/right" $tz
+  done
+  install -m644 zone.tab zone1970.tab iso3166.tab "$zi"
+  zic -d "$zi" -p America/New_York
+}

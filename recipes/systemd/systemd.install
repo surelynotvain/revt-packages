@@ -1,0 +1,14 @@
+# Offline setup that works inside a chroot as well as on a running system.
+post_install() {
+  systemd-sysusers
+  systemd-tmpfiles --create --prefix=/var/lib --prefix=/var/log 2>/dev/null || true
+  journalctl --update-catalog 2>/dev/null || true
+  udevadm hwdb --update
+  systemctl preset-all
+}
+
+post_upgrade() {
+  systemd-sysusers
+  journalctl --update-catalog 2>/dev/null || true
+  udevadm hwdb --update
+}

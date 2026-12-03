@@ -1,0 +1,25 @@
+# RevT core: GNU gettext, translations (LFS 13.1 §8.34)
+pkgname=gettext
+pkgver=1.0
+pkgrel=1
+pkgdesc="GNU internationalisation tools and library"
+arch=(x86_64)
+url="https://www.gnu.org/software/gettext/"
+license=(GPL-3.0-or-later LGPL-2.1-or-later)
+depends=(glibc acl gcc-libs ncurses)
+source=(gettext-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd gettext-$pkgver
+  ./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/gettext-$pkgver
+  make
+}
+
+check() { cd gettext-$pkgver && make check; }
+
+package() {
+  cd gettext-$pkgver
+  make DESTDIR="$pkgdir" install
+  chmod 0755 "$pkgdir/usr/lib/preloadable_libintl.so"
+}

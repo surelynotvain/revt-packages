@@ -1,0 +1,24 @@
+# RevT core: the nano text editor (BLFS 13.1 "Nano"), the friendly default next to vim
+pkgname=nano
+pkgver=9.3
+pkgrel=1
+pkgdesc="Small, friendly text editor"
+arch=(x86_64)
+url="https://www.nano-editor.org/"
+license=(GPL-3.0-or-later)
+depends=(glibc ncurses file)
+backup=(etc/nanorc)
+source=(nano-$pkgver.tar.xz nanorc)
+sha256sums=(SKIP SKIP)
+
+build() {
+  cd nano-$pkgver
+  ./configure --prefix=/usr --sysconfdir=/etc --enable-utf8 --docdir=/usr/share/doc/nano-$pkgver
+  make
+}
+
+package() {
+  cd nano-$pkgver
+  make DESTDIR="$pkgdir" install
+  install -Dm644 ../nanorc "$pkgdir/etc/nanorc"
+}

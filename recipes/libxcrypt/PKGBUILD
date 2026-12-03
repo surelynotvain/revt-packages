@@ -1,0 +1,27 @@
+# RevT core: modern password hashing (yescrypt and friends) (LFS 13.1 §8.28)
+pkgname=libxcrypt
+pkgver=4.5.2
+pkgrel=1
+pkgdesc="Password hashing library (crypt)"
+arch=(x86_64)
+url="https://github.com/besser82/libxcrypt"
+license=(LGPL-2.1-or-later)
+depends=(glibc)
+source=(libxcrypt-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd libxcrypt-$pkgver
+  # --disable-werror: glibc 2.44's C23 strchr() returns const for const input, which
+  # libxcrypt's -Werror turns into an error in code that is otherwise correct.
+  ./configure --prefix=/usr --disable-static --enable-hashes=strong,glibc \
+    --enable-obsolete-api=no --disable-failure-tokens --disable-werror
+  make
+}
+
+check() { cd libxcrypt-$pkgver && make check; }
+
+package() {
+  cd libxcrypt-$pkgver
+  make DESTDIR="$pkgdir" install
+}

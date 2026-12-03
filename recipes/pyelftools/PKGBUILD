@@ -1,0 +1,24 @@
+# RevT core: ELF and DWARF parsing in pure Python. systemd needs it to build
+# systemd-boot (it converts the boot loader from ELF into an EFI program).
+pkgname=pyelftools
+pkgver=0.33
+pkgrel=1
+pkgdesc="Pure-Python library for parsing ELF and DWARF"
+arch=(any)
+url="https://github.com/eliben/pyelftools"
+license=(LicenseRef-Public-Domain)
+depends=(python)
+makedepends=(python setuptools wheel)
+source=(pyelftools-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd pyelftools-$pkgver
+  pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps "$PWD"
+}
+
+package() {
+  cd pyelftools-$pkgver
+  pip3 install --root="$pkgdir" --prefix=/usr --no-index --no-deps --ignore-installed \
+    --no-warn-script-location dist/*.whl
+}

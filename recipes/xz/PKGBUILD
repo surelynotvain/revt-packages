@@ -1,0 +1,24 @@
+# RevT core: XZ Utils (LFS 13.1 §8.8)
+pkgname=xz
+pkgver=5.8.3
+pkgrel=1
+pkgdesc="LZMA compression utilities"
+arch=(x86_64)
+url="https://tukaani.org/xz/"
+license=(0BSD GPL-2.0-or-later)
+depends=(glibc)
+source=(xz-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd xz-$pkgver
+  ./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/xz-$pkgver
+  make
+}
+
+check() { cd xz-$pkgver && make check; }
+
+package() {
+  cd xz-$pkgver
+  make DESTDIR="$pkgdir" install
+}

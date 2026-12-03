@@ -1,0 +1,24 @@
+# RevT core: multiple-precision complex numbers, used by GCC (LFS 13.1 §8.24)
+pkgname=mpc
+pkgver=1.4.1
+pkgrel=1
+pkgdesc="Multiple-precision complex arithmetic library"
+arch=(x86_64)
+url="https://www.multiprecision.org/mpc/"
+license=(LGPL-3.0-or-later)
+depends=(mpfr)
+source=(mpc-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd mpc-$pkgver
+  ./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/mpc-$pkgver
+  make
+}
+
+check() { cd mpc-$pkgver && make check; }
+
+package() {
+  cd mpc-$pkgver
+  make DESTDIR="$pkgdir" install
+}

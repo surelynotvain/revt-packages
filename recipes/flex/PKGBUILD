@@ -1,0 +1,26 @@
+# RevT core: flex (LFS 13.1 §8.15)
+pkgname=flex
+pkgver=2.6.4
+pkgrel=1
+pkgdesc="Fast lexical analyser generator"
+arch=(x86_64)
+url="https://github.com/westes/flex"
+license=(BSD-2-Clause)
+depends=(glibc m4)
+source=(flex-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd flex-$pkgver
+  ./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/flex-$pkgver
+  make
+}
+
+check() { cd flex-$pkgver && make check; }
+
+package() {
+  cd flex-$pkgver
+  make DESTDIR="$pkgdir" install
+  ln -sf flex "$pkgdir/usr/bin/lex"
+  ln -sf flex.1 "$pkgdir/usr/share/man/man1/lex.1"
+}

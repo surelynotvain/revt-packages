@@ -1,0 +1,16 @@
+# RevT core: network service and protocol names (LFS 13.1 §8.4)
+pkgname=iana-etc
+pkgver=20260805
+pkgrel=1
+pkgdesc="/etc/services and /etc/protocols from IANA"
+arch=(any)
+url="https://github.com/Mic92/iana-etc"
+license=(MIT)
+backup=(etc/services etc/protocols)
+source=(iana-etc-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+package() {
+  cd iana-etc-$pkgver
+  install -Dm644 -t "$pkgdir/etc" services protocols
+}

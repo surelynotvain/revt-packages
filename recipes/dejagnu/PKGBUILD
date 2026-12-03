@@ -1,0 +1,21 @@
+# RevT core: DejaGnu test framework, used by the toolchain test suites (LFS 13.1 §8.19)
+pkgname=dejagnu
+pkgver=1.6.3
+pkgrel=1
+pkgdesc="Framework for testing other programs"
+arch=(any)
+url="https://www.gnu.org/software/dejagnu/"
+license=(GPL-3.0-or-later)
+depends=(expect)
+source=(dejagnu-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  mkdir -p build && cd build
+  ../dejagnu-$pkgver/configure --prefix=/usr
+}
+
+package() {
+  cd build
+  make DESTDIR="$pkgdir" install
+}

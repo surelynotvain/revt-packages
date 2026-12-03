@@ -1,0 +1,35 @@
+# RevT core: terminal handling library (LFS 13.1 §8.31)
+pkgname=ncurses
+pkgver=6.6
+pkgrel=1
+pkgdesc="Terminal-independent screen handling library"
+arch=(x86_64)
+url="https://invisible-island.net/ncurses/"
+license=(X11)
+depends=(glibc gcc-libs)
+source=(ncurses-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd ncurses-$pkgver
+  ./configure --prefix=/usr --mandir=/usr/share/man --with-shared --without-debug \
+    --without-normal --with-cxx-shared --enable-pc-files \
+    --with-pkg-config-libdir=/usr/lib/pkgconfig
+  make
+}
+
+package() {
+  cd ncurses-$pkgver
+  make DESTDIR="$pkgdir" install
+  # The library is always built wide-character; make the header say so
+  sed -e 's/^#if.*XOPEN.*$/#if 1/' -i "$pkgdir/usr/include/curses.h"
+  # Programs that ask for the non-wide libraries get the wide ones
+  local lib
+  for lib in ncurses form panel menu; do
+    ln -sf lib${lib}w.so "$pkgdir/usr/lib/lib${lib}.so"
+    ln -sf ${lib}w.pc "$pkgdir/usr/lib/pkgconfig/${lib}.pc"
+  done
+  ln -sf libncursesw.so "$pkgdir/usr/lib/libcurses.so"
+  # Prebuilt programs (games, vendor tools) often link against libtinfo
+  ln -sf libncursesw.so.6 "$pkgdir/usr/lib/libtinfo.so.6"
+}

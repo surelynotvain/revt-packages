@@ -1,0 +1,29 @@
+# RevT core: GNU tar (LFS 13.1 §8.73)
+pkgname=tar
+pkgver=1.35
+pkgrel=1
+pkgdesc="GNU tape archiver"
+arch=(x86_64)
+url="https://www.gnu.org/software/tar/"
+license=(GPL-3.0-or-later)
+depends=(glibc acl attr)
+source=(tar-$pkgver.tar.xz tar-$pkgver-acl_fix-1.patch)
+sha256sums=(SKIP SKIP)
+
+prepare() {
+  cd tar-$pkgver
+  patch -Np1 -i ../tar-$pkgver-acl_fix-1.patch
+}
+
+build() {
+  cd tar-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+check() { cd tar-$pkgver && make check; }
+
+package() {
+  cd tar-$pkgver
+  make DESTDIR="$pkgdir" install
+}

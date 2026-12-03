@@ -1,0 +1,24 @@
+# RevT core: Zstandard (LFS 13.1 §8.10)
+pkgname=zstd
+pkgver=1.5.7
+pkgrel=1
+pkgdesc="Fast real-time compression"
+arch=(x86_64)
+url="https://facebook.github.io/zstd/"
+license=(BSD-3-Clause GPL-2.0-only)
+depends=(glibc zlib xz lz4)
+source=(zstd-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd zstd-$pkgver
+  make prefix=/usr
+}
+
+check() { cd zstd-$pkgver && make check; }
+
+package() {
+  cd zstd-$pkgver
+  make prefix=/usr DESTDIR="$pkgdir" install
+  rm -f "$pkgdir/usr/lib/libzstd.a"
+}

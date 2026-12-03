@@ -1,0 +1,24 @@
+# RevT core: File comparison tools (diff, cmp) (LFS 13.1 §8.62)
+pkgname=diffutils
+pkgver=3.12
+pkgrel=1
+pkgdesc="File comparison tools (diff, cmp)"
+arch=(x86_64)
+url="https://www.gnu.org/software/diffutils/"
+license=(GPL-3.0-or-later)
+depends=(glibc)
+source=(diffutils-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd diffutils-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+check() { cd diffutils-$pkgver && make check; }
+
+package() {
+  cd diffutils-$pkgver
+  make DESTDIR="$pkgdir" install
+}

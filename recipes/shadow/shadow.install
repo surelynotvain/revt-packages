@@ -1,0 +1,9 @@
+# Move password hashes from /etc/passwd and /etc/group into /etc/shadow and /etc/gshadow.
+post_install() {
+  pwconv
+  grpconv
+}
+
+post_upgrade() {
+  post_install
+}

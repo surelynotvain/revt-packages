@@ -1,0 +1,27 @@
+# RevT core: man page viewer (LFS 13.1 §8.80)
+pkgname=man-db
+pkgver=2.13.1
+pkgrel=1
+pkgdesc="Utilities for reading man pages"
+arch=(x86_64)
+url="https://man-db.nongnu.org/"
+license=(GPL-2.0-or-later)
+depends=(glibc gdbm groff less libpipeline zlib)
+provides=(man)
+backup=(etc/man_db.conf)
+source=(man-db-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd man-db-$pkgver
+  ./configure --prefix=/usr --docdir=/usr/share/doc/man-db-$pkgver --sysconfdir=/etc \
+    --disable-setuid --enable-cache-owner=bin
+  make
+}
+
+check() { cd man-db-$pkgver && make check; }
+
+package() {
+  cd man-db-$pkgver
+  make DESTDIR="$pkgdir" install
+}

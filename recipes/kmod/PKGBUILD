@@ -1,0 +1,28 @@
+# RevT core: kernel module tools (LFS 13.1 §8.61)
+pkgname=kmod
+pkgver=34.2
+pkgrel=1
+pkgdesc="Linux kernel module management tools and library"
+arch=(x86_64)
+url="https://github.com/kmod-project/kmod"
+license=(LGPL-2.1-or-later GPL-2.0-or-later)
+depends=(glibc zlib xz zstd openssl)
+source=(kmod-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  meson setup kmod-$pkgver build --prefix=/usr --buildtype=plain -D manpages=false
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+  # The module tools live in /usr/sbin, where systemd's units (/sbin/modprobe) and the
+  # kernel's install step look for them (LFS 13.1 §8.66 does the same)
+  install -d "$pkgdir/usr/sbin"
+  local tool
+  for tool in depmod insmod modinfo modprobe rmmod; do
+    if [[ ! -e "$pkgdir/usr/sbin/$tool" ]]; then ln -s ../bin/kmod "$pkgdir/usr/sbin/$tool"; fi
+    if [[ -L "$pkgdir/usr/bin/$tool" ]]; then rm "$pkgdir/usr/bin/$tool"; fi
+  done
+}

@@ -1,0 +1,48 @@
+# RevT core: users, groups and passwords (LFS 13.1 §8.29)
+pkgname=shadow
+pkgver=4.20.2
+pkgrel=1
+pkgdesc="Password and account management tools"
+arch=(x86_64)
+url="https://github.com/shadow-maint/shadow"
+license=(BSD-3-Clause)
+depends=(glibc acl attr libxcrypt)
+backup=(etc/login.defs etc/default/useradd)
+install=shadow.install
+source=(shadow-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+prepare() {
+  cd shadow-$pkgver
+  # groups(1) comes from coreutils; getspnam(3) and passwd(5) from man-pages
+  sed -i 's/groups$(EXEEXT) //' src/Makefile.in
+  find man -name Makefile.in -exec sed -i -e 's/groups\.1 / /' -e 's/getspnam\.3 / /' -e 's/passwd\.5 / /' {} +
+  # yescrypt password hashes, mail in /var/mail, and /usr-only PATHs (merged /usr)
+  sed -e 's:#ENCRYPT_METHOD DES:ENCRYPT_METHOD YESCRYPT:' \
+      -e 's:/var/spool/mail:/var/mail:' \
+      -e '/PATH=/{s@/sbin:@@;s@/bin:@@}' -i etc/login.defs
+}
+
+build() {
+  cd shadow-$pkgver
+  # TODO(stage 5): rebuild with logind support (drop --disable-logind) once systemd is packaged.
+  ./configure --sysconfdir=/etc --disable-static --with-bcrypt --with-yescrypt \
+    --without-libbsd --with-group-name-max-length=32 --disable-logind
+  make
+}
+
+package() {
+  cd shadow-$pkgver
+  make DESTDIR="$pkgdir" exec_prefix=/usr install
+  make DESTDIR="$pkgdir" -C man install-man
+  # Defaults for useradd (LFS: useradd -D --gid 999, no mail spool)
+  install -Dm600 /dev/stdin "$pkgdir/etc/default/useradd" <<'DEFAULTS'
+GROUP=999
+HOME=/home
+INACTIVE=-1
+EXPIRE=
+SHELL=/bin/bash
+SKEL=/etc/skel
+CREATE_MAIL_SPOOL=no
+DEFAULTS
+}

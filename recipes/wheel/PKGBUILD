@@ -1,0 +1,22 @@
+# RevT core: Python wheel format tools (LFS 13.1)
+pkgname=wheel
+pkgver=0.48.0
+pkgrel=1
+pkgdesc="Python wheel format tools"
+arch=(any)
+url="https://pypi.org/project/wheel/"
+license=(MIT)
+depends=(python packaging)
+source=(wheel-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd wheel-$pkgver
+  pip3 wheel -w dist --no-cache-dir --no-build-isolation --no-deps "$PWD"
+}
+
+package() {
+  cd wheel-$pkgver
+  pip3 install --root="$pkgdir" --prefix=/usr --no-index --no-deps --ignore-installed \
+    --no-warn-script-location dist/*.whl
+}

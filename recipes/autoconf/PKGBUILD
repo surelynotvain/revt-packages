@@ -1,0 +1,15 @@
+# RevT core: GNU autoconf (LFS 13.1 §8.46)
+pkgname=autoconf
+pkgver=2.73
+pkgrel=1
+pkgdesc="Generates configure scripts"
+arch=(any)
+url="https://www.gnu.org/software/autoconf/"
+license=(GPL-3.0-or-later)
+depends=(m4 perl sh)
+source=(autoconf-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() { cd autoconf-$pkgver && ./configure --prefix=/usr && make; }
+check() { cd autoconf-$pkgver && make check; }
+package() { cd autoconf-$pkgver && make DESTDIR="$pkgdir" install; }

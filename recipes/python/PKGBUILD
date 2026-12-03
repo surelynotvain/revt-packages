@@ -1,0 +1,53 @@
+# RevT core: Python 3 (LFS 13.1 §8.52)
+# Release builds use profile-guided optimisation and LTO (--enable-optimizations
+# --with-lto): Python runs its own test suite as training data and is rebuilt from
+# that profile, typically 10-20 % faster. Dev builds compile it once.
+pkgname=python
+pkgver=3.14.7
+pkgrel=1
+pkgdesc="The Python programming language"
+arch=(x86_64)
+url="https://www.python.org/"
+license=(PSF-2.0)
+depends=(glibc bzip2 expat gdbm libffi libxcrypt mpdecimal ncurses openssl readline sqlite xz zlib zstd)
+provides=(python3)
+# Python applies LTO itself (--with-lto), after the PGO training run.
+options=(!lto)
+source=(Python-$pkgver.tar.xz Python-$pkgver-openssl_4-1.patch)
+sha256sums=(SKIP SKIP)
+
+prepare() {
+  cd Python-$pkgver
+  patch -Np1 -i ../Python-$pkgver-openssl_4-1.patch
+}
+
+build() {
+  cd Python-$pkgver
+  local optimize=()
+  [[ "$REVT_PROFILE" == release ]] && optimize=(--enable-optimizations --with-lto)
+  ./configure --prefix=/usr \
+    --enable-shared \
+    "${optimize[@]}" \
+    --with-system-expat \
+    --with-system-libmpdec \
+    --without-static-libpython \
+    --with-ensurepip=install
+  make
+}
+
+check() { cd Python-$pkgver && make test TESTOPTS="--timeout 120"; }
+
+package() {
+  cd Python-$pkgver
+  make DESTDIR="$pkgdir" install
+  # `python` and `pip` mean Python 3 on RevT
+  ln -sf python3 "$pkgdir/usr/bin/python"
+  ln -sf pip3 "$pkgdir/usr/bin/pip"
+  ln -sf python3.1 "$pkgdir/usr/share/man/man1/python.1"
+  # pip is for user environments; system packages come from revpak
+  install -Dm644 /dev/stdin "$pkgdir/etc/pip.conf" <<'CONF'
+[global]
+root-user-action = ignore
+disable-pip-version-check = true
+CONF
+}

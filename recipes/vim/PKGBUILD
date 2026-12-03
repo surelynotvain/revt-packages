@@ -1,0 +1,46 @@
+# RevT core: Vim text editor (LFS 13.1 §8.75)
+pkgname=vim
+pkgver=9.2.1025
+pkgrel=2
+pkgdesc="Vi Improved, a highly configurable text editor"
+arch=(x86_64)
+url="https://www.vim.org/"
+license=(Vim)
+depends=(glibc ncurses acl)
+provides=(vi xxd)
+backup=(etc/vimrc)
+source=(vim-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+prepare() {
+  cd vim-$pkgver
+  echo '#define SYS_VIMRC_FILE "/etc/vimrc"' >>src/feature.h
+}
+
+build() {
+  cd vim-$pkgver
+  ./configure --prefix=/usr --disable-gui --without-x
+  make
+}
+
+package() {
+  cd vim-$pkgver
+  make DESTDIR="$pkgdir" install
+  ln -sf vim "$pkgdir/usr/bin/vi"
+  local page
+  for page in "$pkgdir"/usr/share/man/{,*/}man1/vim.1; do
+    ln -sf vim.1 "$(dirname "$page")/vi.1"
+  done
+  install -Dm644 /dev/stdin "$pkgdir/etc/vimrc" <<'VIMRC'
+" RevT system-wide vimrc
+source $VIMRUNTIME/defaults.vim
+let skip_defaults_vim=1
+set nocompatible
+set backspace=2
+set mouse=
+syntax on
+if (&term == "xterm") || (&term == "putty")
+  set background=dark
+endif
+VIMRC
+}
