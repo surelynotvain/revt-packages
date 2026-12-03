@@ -1,0 +1,24 @@
+# RevT desktop: libdrm (BLFS 13.1), userspace access to the kernel's graphics drivers
+# (KMS for the boot splash and the compositor; AMD, NVIDIA and VMware helpers for Mesa).
+# libdrm_intel needs libpciaccess and nothing in RevT uses it: off.
+pkgname=libdrm
+pkgver=2.4.134
+pkgrel=1
+pkgdesc="Userspace interface to kernel DRM services"
+arch=(x86_64)
+url="https://dri.freedesktop.org/"
+license=(MIT)
+depends=(glibc systemd)
+source=(libdrm-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  meson setup libdrm-$pkgver build --prefix=/usr --buildtype=plain \
+    -D udev=true -D intel=disabled -D valgrind=disabled -D cairo-tests=disabled \
+    -D man-pages=disabled -D tests=false
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

@@ -1,0 +1,22 @@
+# RevT desktop: libpng (BLFS 13.1), for the boot splash and everything graphical
+pkgname=libpng
+pkgver=1.6.59
+pkgrel=1
+pkgdesc="Library for reading and writing PNG images"
+arch=(x86_64)
+url="http://www.libpng.org/pub/png/libpng.html"
+license=(libpng-2.0)
+depends=(glibc zlib)
+source=(libpng-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd libpng-$pkgver
+  ./configure --prefix=/usr --disable-static
+  make
+}
+
+package() {
+  cd libpng-$pkgver
+  make DESTDIR="$pkgdir" install
+}

@@ -1,0 +1,48 @@
+# RevT core: the driver pack. Everything the kernel's drivers load from the disk, in one
+# package: firmware for graphics cards, Wi-Fi, Bluetooth, network and sound chips
+# (linux-firmware, compressed with zstd), the Wi-Fi regulatory database, and CPU
+# microcode for Intel and AMD, loaded by the boot loader before the kernel starts
+# (/usr/lib/revt/ucode.img, copied to the EFI partition by revt-base's esp-kernel).
+# Real hardware needs it; virtual machines don't. The firmware follows RevT's kernel:
+# files for hardware it has no driver for are left out (select-firmware.py), so rebuild
+# this package when drivers are added to the kernel.
+pkgname=revt-drivers
+pkgver=20261124
+_intel=20261110
+_regdb=2026.09.03
+pkgrel=1
+pkgdesc="RevT's driver pack: firmware for graphics, Wi-Fi, Bluetooth and more, and CPU microcode"
+arch=(any)
+url="https://gitlab.com/kernel-firmware/linux-firmware"
+license=(LicenseRef-linux-firmware LicenseRef-intel-ucode ISC)
+depends=(revt-base)
+makedepends=(linux kmod python)
+options=(!strip)
+source=(linux-firmware-$pkgver.tar.xz intel-ucode-$_intel.tar.gz wireless-regdb-$_regdb.tar.xz)
+sha256sums=(SKIP SKIP SKIP)
+
+build() {
+  # Early microcode: an uncompressed cpio with one file per CPU vendor
+  rm -rf ucode
+  mkdir -p ucode/kernel/x86/microcode
+  cat linux-firmware-$pkgver/amd-ucode/microcode_amd*.bin >ucode/kernel/x86/microcode/AuthenticAMD.bin
+  cat Intel-Linux-Processor-Microcode-Data-Files-microcode-$_intel/intel-ucode/* \
+    >ucode/kernel/x86/microcode/GenuineIntel.bin
+  (cd ucode && find . -mindepth 1 | LC_ALL=C sort | bsdcpio -o -H newc --quiet) >ucode.img
+}
+
+package() {
+  cd linux-firmware-$pkgver
+  make DESTDIR="$pkgdir" FIRMWAREDIR=/usr/lib/firmware install-zst
+  local kver
+  kver=$(ls -1 /usr/lib/modules | sort -V | tail -n 1)
+  python3 "$startdir/select-firmware.py" "$pkgdir/usr/lib/firmware" "/usr/lib/modules/$kver" --delete
+  install -Dm644 WHENCE LICENSE -t "$pkgdir/usr/share/licenses/revt-drivers/"
+  cp -r LICENSES "$pkgdir/usr/share/licenses/revt-drivers/"
+  cd ..
+  install -Dm644 wireless-regdb-$_regdb/regulatory.db{,.p7s} -t "$pkgdir/usr/lib/firmware/"
+  install -Dm644 wireless-regdb-$_regdb/LICENSE "$pkgdir/usr/share/licenses/revt-drivers/LICENSE.wireless-regdb"
+  install -Dm644 Intel-Linux-Processor-Microcode-Data-Files-microcode-$_intel/license \
+    "$pkgdir/usr/share/licenses/revt-drivers/LICENSE.intel-ucode"
+  install -Dm644 ucode.img "$pkgdir/usr/lib/revt/ucode.img"
+}
