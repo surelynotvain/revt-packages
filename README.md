@@ -23,4 +23,4 @@ Packages are built for x86-64-v3 (Intel Haswell / AMD Zen and newer).
 
 Every package keeps its upstream license; `revpak info NAME` shows it. The sources and recipes above are the complete corresponding source for the packages built from them, including the GPL ones.
 
-RevT's own packages (revpak, revt-base, filesystem) aren't built from upstream sources and aren't in `recipes/`.
+RevT's own packages (revpak, revt-base, revt-splash, filesystem) aren't built from upstream sources and aren't in `recipes/`. `revt-drivers` is RevT's driver pack: linux-firmware (for the drivers RevT's kernel has), Intel and AMD CPU microcode and the Wi-Fi regulatory database.

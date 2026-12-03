@@ -1,0 +1,24 @@
+# RevT desktop: FreeType (BLFS 13.1), font rendering. Built without HarfBuzz for now
+# (HarfBuzz needs FreeType first); rebuilt with it when the desktop's text stack arrives.
+pkgname=freetype
+pkgver=2.15.0
+pkgrel=1
+pkgdesc="Font rendering library"
+arch=(x86_64)
+url="https://freetype.org/"
+license=(FTL GPL-2.0-or-later)
+depends=(glibc zlib bzip2 libpng)
+source=(freetype-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd freetype-$pkgver
+  ./configure --prefix=/usr --enable-freetype-config --disable-static \
+    --with-zlib --with-bzip2 --with-png --without-harfbuzz --without-brotli
+  make
+}
+
+package() {
+  cd freetype-$pkgver
+  make DESTDIR="$pkgdir" install
+}

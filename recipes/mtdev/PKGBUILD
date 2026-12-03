@@ -1,0 +1,22 @@
+# RevT desktop: mtdev, turns old-style multitouch events into the modern protocol (libinput)
+pkgname=mtdev
+pkgver=1.1.7
+pkgrel=1
+pkgdesc="Multitouch protocol translation library"
+arch=(x86_64)
+url="https://bitmath.org/code/mtdev/"
+license=(MIT)
+depends=(glibc)
+source=(mtdev-$pkgver.tar.bz2)
+sha256sums=(SKIP)
+
+build() {
+  cd mtdev-$pkgver
+  ./configure --prefix=/usr --disable-static
+  make
+}
+
+package() {
+  cd mtdev-$pkgver
+  make DESTDIR="$pkgdir" install
+}

@@ -1,11 +1,11 @@
 # RevT core: the mainline Linux kernel, built by RevT's own toolchain.
 # Config: x86_64_defconfig + kvm_guest.config + revt.config (the RevT options).
-# The config targets VMs (drivers for every common VM program); a hardware config
-# (firmware, GPU drivers) comes later.
+# The config covers VMs (drivers for every common VM program) and real PCs and laptops
+# (GPUs, Wi-Fi, touchpads, USB boot); their firmware is in revt-drivers.
 pkgname=linux
 _srcver=7.4-rc5
 pkgver=${_srcver//-/}
-pkgrel=5
+pkgrel=6
 pkgdesc="The Linux kernel, mainline, with RevT's config"
 arch=(x86_64)
 url="https://www.kernel.org/"

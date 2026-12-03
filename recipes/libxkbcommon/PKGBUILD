@@ -1,0 +1,23 @@
+# RevT desktop: libxkbcommon, keymaps and keyboard state (XKB) without X11. The Wayland
+# tools come with the Wayland rebuild; the layout registry (libxml2) isn't needed yet.
+pkgname=libxkbcommon
+pkgver=1.13.2
+pkgrel=1
+pkgdesc="Keymap handling library for toolkits and window systems"
+arch=(x86_64)
+url="https://xkbcommon.org/"
+license=(MIT)
+depends=(glibc xkeyboard-config)
+source=(libxkbcommon-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  meson setup libxkbcommon-xkbcommon-$pkgver build --prefix=/usr --buildtype=plain \
+    -D enable-x11=false -D enable-wayland=false -D enable-docs=false \
+    -D enable-xkbregistry=false -D enable-bash-completion=false
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

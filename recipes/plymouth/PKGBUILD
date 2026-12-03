@@ -1,0 +1,33 @@
+# RevT core: Plymouth, the boot splash. RevT's theme (logo and spinner) is revt-splash.
+# Esc switches between the splash and what's starting; the "boot messages" entry of the
+# boot menu shows the messages from the start. Text is drawn with FreeType (no Pango or
+# GTK). The default theme is RevT's (plymouthd.defaults).
+pkgname=plymouth
+pkgver=26.134.222
+pkgrel=1
+pkgdesc="Graphical boot splash"
+arch=(x86_64)
+url="https://www.freedesktop.org/wiki/Software/Plymouth/"
+license=(GPL-2.0-or-later)
+depends=(glibc systemd libpng libdrm freetype libevdev libxkbcommon xkeyboard-config ncurses dbus)
+backup=(etc/plymouth/plymouthd.conf)
+source=(plymouth-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+prepare() {
+  sed -i 's/^Theme=.*/Theme=revt/' plymouth-$pkgver/src/plymouthd.defaults
+}
+
+build() {
+  meson setup plymouth-$pkgver build --prefix=/usr --buildtype=plain \
+    --sysconfdir=/etc --localstatedir=/var \
+    -D pango=disabled -D gtk=disabled -D freetype=enabled -D udev=enabled -D drm=true \
+    -D docs=false -D tracing=false -D systemd-integration=true \
+    -D background-color=0x09090b -D background-start-color-stop=0x09090b \
+    -D background-end-color-stop=0x09090b -D release-file=/etc/os-release
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

@@ -1,0 +1,21 @@
+# RevT desktop: libevdev, a wrapper for the kernel's input devices (keyboards, mice)
+pkgname=libevdev
+pkgver=1.14.0
+pkgrel=1
+pkgdesc="Library for handling evdev input devices"
+arch=(x86_64)
+url="https://www.freedesktop.org/wiki/Software/libevdev/"
+license=(MIT)
+depends=(glibc)
+source=(libevdev-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  meson setup libevdev-libevdev-$pkgver build --prefix=/usr --buildtype=plain \
+    -D tests=disabled -D documentation=disabled
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+}

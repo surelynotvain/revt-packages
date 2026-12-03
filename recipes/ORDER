@@ -100,3 +100,18 @@ nano
 htop
 doom
 revpak
+
+# Real hardware and the boot: the boot splash (Plymouth and what it draws with), input
+# (libinput: the console mouse now, the compositor later) and the driver pack
+libpng
+freetype
+libdrm
+libevdev
+mtdev
+xkeyboard-config
+libxkbcommon
+libinput
+plymouth
+revt-splash
+consolation
+revt-drivers
