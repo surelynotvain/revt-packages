@@ -1,0 +1,24 @@
+# RevT core: multiple-precision floating point, used by GCC (LFS 13.1 §8.23)
+pkgname=mpfr
+pkgver=4.2.2
+pkgrel=1
+pkgdesc="Multiple-precision floating-point library"
+arch=(x86_64)
+url="https://www.mpfr.org/"
+license=(LGPL-3.0-or-later)
+depends=(gmp)
+source=(mpfr-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd mpfr-$pkgver
+  ./configure --prefix=/usr --disable-static --enable-thread-safe --docdir=/usr/share/doc/mpfr-$pkgver
+  make
+}
+
+check() { cd mpfr-$pkgver && make check; }
+
+package() {
+  cd mpfr-$pkgver
+  make DESTDIR="$pkgdir" install
+}

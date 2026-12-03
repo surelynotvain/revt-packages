@@ -1,0 +1,24 @@
+# RevT core: GNU M4 (LFS 13.1 §8.13)
+pkgname=m4
+pkgver=1.4.21
+pkgrel=1
+pkgdesc="GNU macro processor"
+arch=(x86_64)
+url="https://www.gnu.org/software/m4/"
+license=(GPL-3.0-or-later)
+depends=(glibc)
+source=(m4-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd m4-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+check() { cd m4-$pkgver && make check; }
+
+package() {
+  cd m4-$pkgver
+  make DESTDIR="$pkgdir" install
+}

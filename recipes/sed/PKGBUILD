@@ -1,0 +1,24 @@
+# RevT core: GNU stream editor (LFS 13.1 §8.32)
+pkgname=sed
+pkgver=4.10
+pkgrel=1
+pkgdesc="GNU stream editor"
+arch=(x86_64)
+url="https://www.gnu.org/software/sed/"
+license=(GPL-3.0-or-later)
+depends=(glibc acl attr)
+source=(sed-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd sed-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+check() { cd sed-$pkgver && make check; }
+
+package() {
+  cd sed-$pkgver
+  make DESTDIR="$pkgdir" install
+}

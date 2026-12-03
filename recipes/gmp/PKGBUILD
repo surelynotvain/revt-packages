@@ -1,0 +1,33 @@
+# RevT core: GNU multiple-precision arithmetic, used by GCC (LFS 13.1 §8.22)
+pkgname=gmp
+pkgver=6.3.0
+pkgrel=1
+pkgdesc="Arbitrary-precision arithmetic library"
+arch=(x86_64)
+url="https://gmplib.org/"
+license=(LGPL-3.0-or-later GPL-2.0-or-later)
+depends=(gcc-libs)
+source=(gmp-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+prepare() {
+  cd gmp-$pkgver
+  # A configure test is invalid C23, which GCC 15+ uses by default
+  sed -i '/long long t1;/,+1s/()/(...)/' configure
+}
+
+build() {
+  cd gmp-$pkgver
+  # --enable-fat: code for every x86-64 CPU, chosen at runtime, instead of
+  # tuning for whichever machine happens to build the package.
+  ./configure --prefix=/usr --build="$CHOST" --enable-cxx --enable-fat \
+    --disable-static --docdir=/usr/share/doc/gmp-$pkgver
+  make
+}
+
+check() { cd gmp-$pkgver && make check; }
+
+package() {
+  cd gmp-$pkgver
+  make DESTDIR="$pkgdir" install
+}

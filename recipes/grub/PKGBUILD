@@ -1,0 +1,48 @@
+# RevT core: GRUB for BIOS (legacy) boot (LFS 13.1 §8.66). UEFI machines boot through
+# systemd-boot; GRUB is the boot loader for VMs and PCs that start in BIOS mode
+# (VirtualBox's and Hyper-V Gen 1's default). vm/make-image.sh installs it on the disk
+# with the same menu as systemd-boot.
+pkgname=grub
+pkgver=2.14
+pkgrel=2
+pkgdesc="GNU GRUB boot loader, BIOS (i386-pc) platform"
+arch=(x86_64)
+url="https://www.gnu.org/software/grub/"
+license=(GPL-3.0-or-later)
+depends=(glibc xz gettext)
+makedepends=(bison flex python)
+# GRUB's boot images and modules are 32-bit code that strip and distro flags would break
+options=(!strip !lto)
+source=(grub-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+prepare() {
+  cd grub-$pkgver
+  # Some release tarballs miss this generated file (LFS 13.1 adds it the same way)
+  if [[ ! -e grub-core/extra_deps.lst ]]; then
+    echo depends bli part_gpt >grub-core/extra_deps.lst
+  fi
+}
+
+build() {
+  cd grub-$pkgver
+  # GRUB builds freestanding 32-bit code with its own flags; makepkg's would leak in
+  unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS LTOFLAGS
+  # GRUB links its 32-bit kernel at 0x9000 with --image-base when the linker takes it.
+  # GNU ld 2.47 does, but as -Ttext-segment, which puts the ELF headers at 0x9000 and
+  # the code after them: grub-mkimage then refuses kernel.img ("is miscompiled"). The
+  # cache answer makes configure use -Ttext, the option GNU ld has always meant.
+  ./configure --prefix=/usr --sysconfdir=/etc --with-platform=pc --target=i386 \
+    --disable-efiemu --disable-werror ax_cv_check_ldflags___Wl___image_base_0x400000=no
+  make
+}
+
+package() {
+  cd grub-$pkgver
+  unset CFLAGS CPPFLAGS CXXFLAGS LDFLAGS LTOFLAGS
+  make DESTDIR="$pkgdir" install
+  if [[ -e "$pkgdir/etc/bash_completion.d/grub" ]]; then
+    install -Dm644 "$pkgdir/etc/bash_completion.d/grub" "$pkgdir/usr/share/bash-completion/completions/grub"
+    rm -r "$pkgdir/etc/bash_completion.d"
+  fi
+}

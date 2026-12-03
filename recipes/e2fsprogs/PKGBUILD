@@ -1,0 +1,28 @@
+# RevT core: ext2/3/4 filesystem tools (LFS 13.1 §8.83)
+pkgname=e2fsprogs
+pkgver=1.47.4
+pkgrel=1
+pkgdesc="Tools for ext2, ext3 and ext4 filesystems"
+arch=(x86_64)
+url="https://e2fsprogs.sourceforge.net/"
+license=(GPL-2.0-or-later LGPL-2.0-or-later MIT)
+depends=(glibc util-linux)
+backup=(etc/mke2fs.conf etc/e2scrub.conf)
+source=(e2fsprogs-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  mkdir -p build && cd build
+  # libblkid, libuuid, uuidd and fsck come from util-linux
+  ../e2fsprogs-$pkgver/configure --prefix=/usr --sysconfdir=/etc --enable-elf-shlibs \
+    --disable-libblkid --disable-libuuid --disable-uuidd --disable-fsck
+  make
+}
+
+check() { cd build && make check; }
+
+package() {
+  cd build
+  make DESTDIR="$pkgdir" install
+  rm -f "$pkgdir"/usr/lib/{libcom_err,libe2p,libext2fs,libss}.a
+}

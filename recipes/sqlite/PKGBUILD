@@ -1,0 +1,26 @@
+# RevT core: SQLite, used by Python and many apps (LFS 13.1)
+pkgname=sqlite
+pkgver=3.53.4
+_srcver=3530400
+pkgrel=1
+pkgdesc="Self-contained SQL database engine"
+arch=(x86_64)
+url="https://www.sqlite.org/"
+license=(LicenseRef-PublicDomain)
+depends=(glibc zlib readline)
+source=(sqlite-autoconf-$_srcver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd sqlite-autoconf-$_srcver
+  CPPFLAGS+=" -DSQLITE_ENABLE_COLUMN_METADATA=1 -DSQLITE_ENABLE_UNLOCK_NOTIFY=1"
+  CPPFLAGS+=" -DSQLITE_ENABLE_DBSTAT_VTAB=1 -DSQLITE_SECURE_DELETE=1"
+  export CPPFLAGS
+  ./configure --prefix=/usr --disable-static --enable-fts4 --enable-fts5
+  make
+}
+
+package() {
+  cd sqlite-autoconf-$_srcver
+  make DESTDIR="$pkgdir" install
+}

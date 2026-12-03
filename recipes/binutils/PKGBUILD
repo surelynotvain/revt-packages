@@ -1,0 +1,37 @@
+# RevT core: the linker, assembler and binary tools (LFS 13.1 §8.21)
+pkgname=binutils
+pkgver=2.47
+pkgrel=1
+pkgdesc="Linker, assembler and other tools for binary files"
+arch=(x86_64)
+url="https://www.gnu.org/software/binutils/"
+license=(GPL-3.0-or-later)
+depends=(glibc zlib zstd)
+# Building the linker with LTO isn't supported upstream.
+options=(!lto)
+source=(binutils-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  mkdir -p build && cd build
+  ../binutils-$pkgver/configure \
+    --prefix=/usr \
+    --sysconfdir=/etc \
+    --enable-ld=default \
+    --enable-plugins \
+    --enable-shared \
+    --disable-werror \
+    --enable-64-bit-bfd \
+    --enable-new-dtags \
+    --with-system-zlib \
+    --enable-default-hash-style=gnu
+  make tooldir=/usr
+}
+
+check() { cd build && make -k check; }
+
+package() {
+  cd build
+  make DESTDIR="$pkgdir" tooldir=/usr install
+  rm -rf "$pkgdir/usr/share/doc/gprofng"
+}

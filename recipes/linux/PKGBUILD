@@ -1,0 +1,63 @@
+# RevT core: the mainline Linux kernel, built by RevT's own toolchain.
+# Config: x86_64_defconfig + kvm_guest.config + revt.config (the RevT options).
+# The config targets VMs (drivers for every common VM program); a hardware config
+# (firmware, GPU drivers) comes later.
+pkgname=linux
+_srcver=7.4-rc5
+pkgver=${_srcver//-/}
+pkgrel=5
+pkgdesc="The Linux kernel, mainline, with RevT's config"
+arch=(x86_64)
+url="https://www.kernel.org/"
+license=(GPL-2.0-only)
+depends=(kmod)
+makedepends=(bc flex bison perl openssl libelf zstd)
+options=(!strip)   # modules are stripped by the kernel's own install step
+source=(linux-$_srcver.tar.gz revt.config)
+sha256sums=(SKIP SKIP)
+
+prepare() {
+  cd linux-$_srcver
+  # makepkg's userland flags don't apply to the kernel, which has its own (KCFLAGS)
+  unset CFLAGS CXXFLAGS LDFLAGS LTOFLAGS
+  make x86_64_defconfig
+  make kvm_guest.config
+  scripts/kconfig/merge_config.sh -m .config ../revt.config
+  make olddefconfig
+
+  # Every option in revt.config must survive olddefconfig, or the build stops.
+  local line missing=0
+  while IFS= read -r line; do
+    [[ "$line" =~ ^CONFIG_ ]] || continue
+    if [[ "$line" == *=n ]]; then
+      grep -qE "^# ${line%%=*} is not set|^${line%%=*}=n" .config || { echo "not applied: $line"; missing=1; }
+    else
+      grep -qxF "$line" .config || { echo "not applied: $line"; missing=1; }
+    fi
+  done <../revt.config
+  ((missing == 0)) || { echo "some RevT kernel options were not applied" >&2; return 1; }
+}
+
+build() {
+  cd linux-$_srcver
+  unset CFLAGS CXXFLAGS LDFLAGS LTOFLAGS
+  make KCFLAGS="-march=x86-64-v3" bzImage modules
+}
+
+package() {
+  cd linux-$_srcver
+  unset CFLAGS CXXFLAGS LDFLAGS LTOFLAGS
+  local kver modulesdir
+  kver=$(make -s kernelrelease)
+  modulesdir="$pkgdir/usr/lib/modules/$kver"
+
+  # Arch-style layout: the kernel image lives next to its modules, owned by pacman.
+  # Boot loader entries (systemd-boot, unified kernel images) are generated from it.
+  install -Dm644 arch/x86/boot/bzImage "$modulesdir/vmlinuz"
+  install -Dm644 .config "$modulesdir/config"
+  install -Dm644 System.map "$modulesdir/System.map"
+  echo "$pkgname" >"$modulesdir/pkgbase"
+
+  make INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 modules_install
+  rm -f "$modulesdir/build"   # points into the build tree, which isn't shipped
+}

@@ -1,0 +1,178 @@
+diff -ru a/fbdoom/i_input_tty.c b/fbdoom/i_input_tty.c
+--- a/fbdoom/i_input_tty.c	2026-12-03 16:24:06.515853542 +0100
++++ b/fbdoom/i_input_tty.c	2026-12-03 16:24:06.538877519 +0100
+@@ -25,6 +25,7 @@
+ #include <fcntl.h>
+ #include <stdio.h>
+ #include <termios.h>
++#include <signal.h>
+ #include <sys/ioctl.h>
+ #include <linux/keyboard.h>
+ #include <linux/kd.h>
+@@ -255,6 +256,29 @@
+ static struct termios old_term;
+ static int kb = -1; /* keyboard file descriptor */
+ 
++/* RevT: give the console back (keyboard mode, terminal settings, text mode) however
++   the game ends: quit, error or crash. Without this a crash leaves the VT in raw
++   keyboard and graphics mode, with no way to type. */
++static int kbd_changed = 0;
++
++static void kbd_restore(void)
++{
++    if (!kbd_changed)
++        return;
++    kbd_changed = 0;
++    ioctl(kb, KDSETMODE, KD_TEXT);
++    if (old_mode != -1)
++        ioctl(kb, KDSKBMODE, old_mode);
++    tcsetattr(kb, 0, &old_term);
++}
++
++static void kbd_signal(int sig)
++{
++    kbd_restore();
++    signal(sig, SIG_DFL);
++    raise(sig);
++}
++
+ void kbd_shutdown(void)
+ {
+     /* Shut down nicely. */
+@@ -263,10 +287,7 @@
+     fflush(stdout);
+ 
+     printf("Exiting normally.\n");
+-    if (old_mode != -1) {
+-        ioctl(kb, KDSKBMODE, old_mode);
+-        tcsetattr(kb, 0, &old_term);
+-    }
++    kbd_restore();
+ 
+     if (kb > 3)
+         close(kb);
+@@ -344,10 +365,20 @@
+     }
+     
+     /* Put the keyboard in mediumraw mode. */
++    kbd_changed = 1;
++    atexit(kbd_restore);
++    signal(SIGSEGV, kbd_signal);
++    signal(SIGABRT, kbd_signal);
++    signal(SIGTERM, kbd_signal);
++    signal(SIGHUP, kbd_signal);
++    signal(SIGINT, kbd_signal);
++    signal(SIGFPE, kbd_signal);
+     if (ioctl(kb, KDSKBMODE, K_MEDIUMRAW) != 0) {
+         printf("Unable to set mediumraw mode.\n");
+         kbd_shutdown();
+     }
++    /* Graphics mode: the text console stops drawing (cursor, messages) over the game */
++    ioctl(kb, KDSETMODE, KD_GRAPHICS);
+ 
+     /* Put in non-blocking mode */
+     flags = fcntl(kb, F_GETFL, 0);
+@@ -436,10 +467,7 @@
+     
+     while (kbd_read(&pressed, &key))
+     {
+-        if (key == 0x0E) {
+-            kbd_shutdown();
+-            I_Quit();
+-        }
++        /* RevT: Backspace no longer quits; use the menu (Esc, Quit Game) or F10 */
+ 
+         UpdateShiftStatus(pressed, key);
+ 
+diff -ru a/fbdoom/i_video_fbdev.c b/fbdoom/i_video_fbdev.c
+--- a/fbdoom/i_video_fbdev.c	2026-12-03 16:24:06.516116648 +0100
++++ b/fbdoom/i_video_fbdev.c	2026-12-03 16:24:06.539038743 +0100
+@@ -52,6 +52,7 @@
+ 
+ struct fb_var_screeninfo fb = {};
+ int fb_scaling = 1;
++static int fb_stride; /* RevT: bytes per framebuffer line, from the driver (may be padded) */
+ int usemouse = 0;
+ 
+ struct color {
+@@ -172,6 +173,11 @@
+ 
+     /* fetch framebuffer info */
+     ioctl(fd_fb, FBIOGET_VSCREENINFO, &fb);
++    {
++        struct fb_fix_screeninfo fix = {};
++        ioctl(fd_fb, FBIOGET_FSCREENINFO, &fix);
++        fb_stride = fix.line_length ? (int)fix.line_length : (int)(fb.xres * (fb.bits_per_pixel/8));
++    }
+     /* change params if needed */
+     //ioctl(fd_fb, FBIOPUT_VSCREENINFO, &fb);
+     printf("I_InitGraphics: framebuffer: x_res: %d, y_res: %d, x_virtual: %d, y_virtual: %d, bpp: %d, grayscale: %d\n",
+@@ -198,7 +204,7 @@
+ 
+     /* Allocate screen to draw to */
+ 	I_VideoBuffer = (byte*)Z_Malloc (SCREENWIDTH * SCREENHEIGHT, PU_STATIC, NULL);  // For DOOM to draw on
+-	I_VideoBuffer_FB = (byte*)malloc(fb.xres * fb.yres * (fb.bits_per_pixel/8));     // For a single write() syscall to fbdev
++	I_VideoBuffer_FB = (byte*)calloc(fb.yres, fb_stride);     // For a single write() syscall to fbdev
+ 
+ 	screenvisible = true;
+ 
+@@ -402,48 +408,28 @@
+ 
+ void I_FinishUpdate (void)
+ {
+-    int y;
+-    int x_offset, y_offset, x_offset_end;
+-    unsigned char *line_in, *line_out;
+-
+-    /* Offsets in case FB is bigger than DOOM */
+-    /* 600 = fb heigt, 200 screenheight */
+-    /* 600 = fb heigt, 200 screenheight */
+-    /* 2048 =fb width, 320 screenwidth */
+-    y_offset     = (((fb.yres - (SCREENHEIGHT * fb_scaling)) * fb.bits_per_pixel/8)) / 2;
+-    x_offset     = (((fb.xres - (SCREENWIDTH  * fb_scaling)) * fb.bits_per_pixel/8)) / 2; // XXX: siglent FB hack: /4 instead of /2, since it seems to handle the resolution in a funny way
+-    //x_offset     = 0;
+-    x_offset_end = ((fb.xres - (SCREENWIDTH  * fb_scaling)) * fb.bits_per_pixel/8) - x_offset;
+-
+-    /* DRAW SCREEN */
+-    line_in  = (unsigned char *) I_VideoBuffer;
+-    line_out = (unsigned char *) I_VideoBuffer_FB;
+-
+-    y = SCREENHEIGHT;
++    /* RevT: centred, integer-scaled, using the driver's line length */
++    int bpp = fb.bits_per_pixel / 8;
++    int rows_off = (fb.yres - SCREENHEIGHT * fb_scaling) / 2;
++    int x_offset = ((fb.xres - SCREENWIDTH * fb_scaling) / 2) * bpp;
++    int x_offset_end = fb_stride - x_offset - SCREENWIDTH * fb_scaling * bpp;
++    unsigned char *line_in = (unsigned char *) I_VideoBuffer;
++    unsigned char *line_out = (unsigned char *) I_VideoBuffer_FB;
++    int y = SCREENHEIGHT;
+ 
+     while (y--)
+     {
+         int i;
+         for (i = 0; i < fb_scaling; i++) {
+             line_out += x_offset;
+-#ifdef CMAP256
+-            for (fb_scaling == 1) {
+-                memcpy(line_out, line_in, SCREENWIDTH); /* fb_width is bigger than Doom SCREENWIDTH... */
+-            } else {
+-                //XXX FIXME fb_scaling support!
+-            }
+-#else
+-            //cmap_to_rgb565((void*)line_out, (void*)line_in, SCREENWIDTH);
+             cmap_to_fb((void*)line_out, (void*)line_in, SCREENWIDTH);
+-#endif
+-            line_out += (SCREENWIDTH * fb_scaling * (fb.bits_per_pixel/8)) + x_offset_end;
++            line_out += SCREENWIDTH * fb_scaling * bpp + x_offset_end;
+         }
+         line_in += SCREENWIDTH;
+     }
+ 
+-    /* Start drawing from y-offset */
+-    lseek(fd_fb, y_offset * fb.xres, SEEK_SET);
+-    write(fd_fb, I_VideoBuffer_FB, (SCREENHEIGHT * fb_scaling * (fb.bits_per_pixel/8)) * fb.xres); /* draw only portion used by doom + x-offsets */
++    lseek(fd_fb, (off_t)rows_off * fb_stride, SEEK_SET);
++    write(fd_fb, I_VideoBuffer_FB, (size_t)SCREENHEIGHT * fb_scaling * fb_stride);
+ }
+ 
+ //

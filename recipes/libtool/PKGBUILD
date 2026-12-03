@@ -1,0 +1,23 @@
+# RevT core: GNU libtool (LFS 13.1 §8.38)
+pkgname=libtool
+pkgver=2.6.2
+pkgrel=1
+pkgdesc="Generic library support script"
+arch=(x86_64)
+url="https://www.gnu.org/software/libtool/"
+license=(GPL-2.0-or-later)
+depends=(sh tar glibc)
+source=(libtool-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd libtool-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+package() {
+  cd libtool-$pkgver
+  make DESTDIR="$pkgdir" install
+  rm -f "$pkgdir/usr/lib/libltdl.a"
+}

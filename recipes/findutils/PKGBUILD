@@ -1,0 +1,24 @@
+# RevT core: File search tools (find, xargs, locate) (LFS 13.1 §8.64)
+pkgname=findutils
+pkgver=4.11.0
+pkgrel=1
+pkgdesc="File search tools (find, xargs, locate)"
+arch=(x86_64)
+url="https://www.gnu.org/software/findutils/"
+license=(GPL-3.0-or-later)
+depends=(glibc)
+source=(findutils-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd findutils-$pkgver
+  ./configure --prefix=/usr --localstatedir=/var/lib/locate
+  make
+}
+
+check() { cd findutils-$pkgver && make check; }
+
+package() {
+  cd findutils-$pkgver
+  make DESTDIR="$pkgdir" install
+}

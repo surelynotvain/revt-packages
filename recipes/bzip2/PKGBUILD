@@ -1,0 +1,42 @@
+# RevT core: bzip2 (LFS 13.1 §8.7)
+pkgname=bzip2
+pkgver=1.0.8
+pkgrel=1
+pkgdesc="Block-sorting file compressor"
+arch=(x86_64)
+url="https://sourceware.org/bzip2/"
+license=(bzip2-1.0.6)
+depends=(glibc)
+source=(bzip2-$pkgver.tar.gz bzip2-$pkgver-install_docs-1.patch)
+sha256sums=(SKIP SKIP)
+
+prepare() {
+  cd bzip2-$pkgver
+  patch -Np1 -i ../bzip2-$pkgver-install_docs-1.patch
+  sed -i 's@\(ln -s -f \)$(PREFIX)/bin/@\1@' Makefile
+  sed -i "s@(PREFIX)/man@(PREFIX)/share/man@g" Makefile
+  # use makepkg's flags instead of the hard-coded -O2 -g
+  sed -i "s@^CFLAGS=.*@CFLAGS=-Wall -Winline $CFLAGS -D_FILE_OFFSET_BITS=64 -fPIC@" Makefile-libbz2_so
+  sed -i "s@^CFLAGS=.*@CFLAGS=-Wall -Winline $CFLAGS -D_FILE_OFFSET_BITS=64@" Makefile
+}
+
+build() {
+  cd bzip2-$pkgver
+  make -f Makefile-libbz2_so
+  make clean
+  make
+}
+
+check() { cd bzip2-$pkgver && make test; }
+
+package() {
+  cd bzip2-$pkgver
+  make PREFIX="$pkgdir/usr" install
+  cp -a libbz2.so.* "$pkgdir/usr/lib/"
+  ln -sf libbz2.so.$pkgver "$pkgdir/usr/lib/libbz2.so"
+  ln -sf libbz2.so.$pkgver "$pkgdir/usr/lib/libbz2.so.1"
+  install -m755 bzip2-shared "$pkgdir/usr/bin/bzip2"
+  ln -sf bzip2 "$pkgdir/usr/bin/bzcat"
+  ln -sf bzip2 "$pkgdir/usr/bin/bunzip2"
+  rm -f "$pkgdir/usr/lib/libbz2.a"
+}

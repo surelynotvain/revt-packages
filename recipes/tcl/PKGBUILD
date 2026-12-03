@@ -1,0 +1,41 @@
+# RevT core: Tcl, needed by expect and the toolchain test suites (LFS 13.1 §8.17)
+pkgname=tcl
+pkgver=8.6.18
+pkgrel=1
+pkgdesc="Tool Command Language"
+arch=(x86_64)
+url="https://www.tcl-lang.org/"
+license=(TCL)
+depends=(glibc zlib)
+source=(tcl$pkgver-src.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  local top="$srcdir/tcl$pkgver"
+  cd "$top/unix"
+  ./configure --prefix=/usr --mandir=/usr/share/man --disable-rpath
+  make
+  # The *Config.sh files point into the build tree; point them at /usr instead.
+  sed -e "s|$top/unix|/usr/lib|" -e "s|$top|/usr/include|" -i tclConfig.sh
+  local cfg name
+  shopt -s nullglob
+  for cfg in pkgs/*/*Config.sh; do
+    name=${cfg#pkgs/}; name=${name%%/*}
+    sed -e "s|$top/unix/pkgs/$name|/usr/lib/$name|" \
+        -e "s|$top/pkgs/$name/generic|/usr/include|" \
+        -e "s|$top/pkgs/$name/library|/usr/lib/tcl8.6|" \
+        -e "s|$top/pkgs/$name|/usr/include|" -i "$cfg"
+  done
+  shopt -u nullglob
+}
+
+check() { cd "tcl$pkgver/unix" && make test; }
+
+package() {
+  cd "tcl$pkgver/unix"
+  make DESTDIR="$pkgdir" install install-private-headers
+  chmod 644 "$pkgdir/usr/lib/libtclstub8.6.a"
+  chmod u+w "$pkgdir/usr/lib/libtcl8.6.so"
+  ln -sf tclsh8.6 "$pkgdir/usr/bin/tclsh"
+  mv "$pkgdir/usr/share/man/man3/"{Thread,Tcl_Thread}.3
+}

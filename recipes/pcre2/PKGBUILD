@@ -1,0 +1,26 @@
+# RevT core: Perl-compatible regular expressions, used by grep (LFS 13.1)
+pkgname=pcre2
+pkgver=10.47
+pkgrel=1
+pkgdesc="Perl-compatible regular expression library, version 2"
+arch=(x86_64)
+url="https://github.com/PCRE2Project/pcre2"
+license=(BSD-3-Clause)
+depends=(glibc readline zlib bzip2)
+source=(pcre2-$pkgver.tar.bz2)
+sha256sums=(SKIP)
+
+build() {
+  cd pcre2-$pkgver
+  ./configure --prefix=/usr --disable-static --docdir=/usr/share/doc/pcre2-$pkgver \
+    --enable-unicode --enable-jit --enable-pcre2-16 --enable-pcre2-32 \
+    --enable-pcre2grep-libz --enable-pcre2grep-libbz2 --enable-pcre2test-libreadline
+  make
+}
+
+check() { cd pcre2-$pkgver && make check; }
+
+package() {
+  cd pcre2-$pkgver
+  make DESTDIR="$pkgdir" install
+}

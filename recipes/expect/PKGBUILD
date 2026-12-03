@@ -1,0 +1,33 @@
+# RevT core: expect, scripted dialogue with interactive programs (LFS 13.1 §8.18)
+pkgname=expect
+pkgver=5.45.4
+pkgrel=1
+pkgdesc="Automates conversations with interactive programs"
+arch=(x86_64)
+url="https://core.tcl-lang.org/expect/"
+license=(LicenseRef-PublicDomain)
+depends=(glibc tcl)
+source=(expect$pkgver.tar.gz expect-$pkgver-gcc15-1.patch)
+sha256sums=(SKIP SKIP)
+
+prepare() {
+  cd expect$pkgver
+  patch -Np1 -i ../expect-$pkgver-gcc15-1.patch
+}
+
+build() {
+  cd expect$pkgver
+  # exp_clib.c (2010-era code) passes a non-literal printf format
+  CFLAGS=${CFLAGS/-Werror=format-security/}
+  ./configure --prefix=/usr --with-tcl=/usr/lib --with-tclinclude=/usr/include \
+    --enable-shared --disable-rpath --mandir=/usr/share/man
+  make
+}
+
+check() { cd expect$pkgver && make test; }
+
+package() {
+  cd expect$pkgver
+  make DESTDIR="$pkgdir" install
+  ln -sf expect$pkgver/libexpect$pkgver.so "$pkgdir/usr/lib"
+}

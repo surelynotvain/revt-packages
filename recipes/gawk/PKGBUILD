@@ -1,0 +1,32 @@
+# RevT core: GNU awk (LFS 13.1 §8.63)
+pkgname=gawk
+pkgver=5.4.1
+pkgrel=1
+pkgdesc="GNU awk pattern-scanning language"
+arch=(x86_64)
+url="https://www.gnu.org/software/gawk/"
+license=(GPL-3.0-or-later)
+depends=(glibc readline mpfr)
+provides=(awk)
+source=(gawk-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+prepare() {
+  cd gawk-$pkgver
+  sed -i 's/extras//' Makefile.in # no unneeded extras
+}
+
+build() {
+  cd gawk-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+check() { cd gawk-$pkgver && make check; }
+
+package() {
+  cd gawk-$pkgver
+  make DESTDIR="$pkgdir" LN='ln -f' install
+  rm -f "$pkgdir/usr/bin/gawk-$pkgver"
+  ln -sf gawk.1 "$pkgdir/usr/share/man/man1/awk.1"
+}

@@ -1,0 +1,23 @@
+# RevT core: fakeroot, lets makepkg create root-owned package files as a normal user
+pkgname=fakeroot
+pkgver=1.37.1.1
+pkgrel=1
+pkgdesc="Runs a command in an environment that fakes root privileges for file operations"
+arch=(x86_64)
+url="https://salsa.debian.org/clint/fakeroot"
+license=(GPL-3.0-or-later)
+depends=(glibc libcap sh)
+source=(fakeroot-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd fakeroot-$pkgver
+  ./configure --prefix=/usr --libdir=/usr/lib/libfakeroot --disable-static --with-ipc=sysv
+  make
+}
+
+package() {
+  cd fakeroot-$pkgver
+  make DESTDIR="$pkgdir" install
+  install -Dm644 /dev/stdin "$pkgdir/etc/ld.so.conf.d/fakeroot.conf" <<<"/usr/lib/libfakeroot"
+}

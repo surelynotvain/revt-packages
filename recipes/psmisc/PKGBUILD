@@ -1,0 +1,24 @@
+# RevT core: Process tools: killall, fuser, pstree (LFS 13.1 §8.33)
+pkgname=psmisc
+pkgver=23.7
+pkgrel=1
+pkgdesc="Process tools: killall, fuser, pstree"
+arch=(x86_64)
+url="https://gitlab.com/psmisc/psmisc"
+license=(GPL-2.0-or-later)
+depends=(glibc ncurses)
+source=(psmisc-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd psmisc-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+check() { cd psmisc-$pkgver && make check; }
+
+package() {
+  cd psmisc-$pkgver
+  make DESTDIR="$pkgdir" install
+}

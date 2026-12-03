@@ -1,0 +1,25 @@
+# RevT core: foreign function interface, used by Python (LFS 13.1 §8.50)
+pkgname=libffi
+pkgver=3.8.0
+pkgrel=1
+pkgdesc="Portable foreign function interface library"
+arch=(x86_64)
+url="https://sourceware.org/libffi/"
+license=(MIT)
+depends=(glibc)
+source=(libffi-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd libffi-$pkgver
+  # LFS uses -march=native here; RevT targets its baseline instead
+  ./configure --prefix=/usr --disable-static --with-gcc-arch=x86-64-v3
+  make
+}
+
+check() { cd libffi-$pkgver && make check; }
+
+package() {
+  cd libffi-$pkgver
+  make DESTDIR="$pkgdir" install
+}

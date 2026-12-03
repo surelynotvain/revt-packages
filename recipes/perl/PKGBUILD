@@ -1,0 +1,43 @@
+# RevT core: Perl 5 (LFS 13.1 §8.44)
+pkgname=perl
+pkgver=5.44.0
+pkgrel=2
+pkgdesc="Practical Extraction and Report Language"
+arch=(x86_64)
+url="https://www.perl.org/"
+license=("GPL-1.0-or-later OR Artistic-1.0-Perl")
+depends=(glibc gdbm libxcrypt zlib bzip2)
+options=(makeflags !purge emptydirs)
+source=(perl-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd perl-$pkgver
+  local v=${pkgver%.*} # 5.44
+  export BUILD_ZLIB=False BUILD_BZIP2=0 # use RevT's zlib and bzip2
+  sh Configure -des \
+    -D prefix=/usr \
+    -D vendorprefix=/usr \
+    -D privlib=/usr/lib/perl5/$v/core_perl \
+    -D archlib=/usr/lib/perl5/$v/core_perl \
+    -D sitelib=/usr/lib/perl5/$v/site_perl \
+    -D sitearch=/usr/lib/perl5/$v/site_perl \
+    -D vendorlib=/usr/lib/perl5/$v/vendor_perl \
+    -D vendorarch=/usr/lib/perl5/$v/vendor_perl \
+    -D man1dir=/usr/share/man/man1 \
+    -D man3dir=/usr/share/man/man3 \
+    -D pager="/usr/bin/less -isR" \
+    -D useshrplib \
+    -D usethreads \
+    -D optimize="$CFLAGS" \
+    -D ldflags="$LDFLAGS" \
+    -D lddlflags="-shared $LDFLAGS"
+  make
+}
+
+check() { cd perl-$pkgver && TEST_JOBS=$(nproc) make test_harness; }
+
+package() {
+  cd perl-$pkgver
+  make DESTDIR="$pkgdir" install
+}

@@ -1,0 +1,27 @@
+# RevT core: POSIX capabilities (LFS 13.1 §8.27)
+pkgname=libcap
+pkgver=2.78
+pkgrel=1
+pkgdesc="Library and tools for POSIX 1003.1e capabilities"
+arch=(x86_64)
+url="https://sites.google.com/site/fullycapable/"
+license=("BSD-3-Clause OR GPL-2.0-only")
+depends=(glibc)
+source=(libcap-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+_make() { make prefix=/usr lib=lib GOLANG=no RAISE_SETFCAP=no "$@"; }
+
+prepare() {
+  cd libcap-$pkgver
+  sed -i '/install -m.*STA/d' libcap/Makefile # no static libraries
+}
+
+build() { cd libcap-$pkgver && _make; }
+
+check() { cd libcap-$pkgver && _make test; }
+
+package() {
+  cd libcap-$pkgver
+  _make DESTDIR="$pkgdir" install
+}

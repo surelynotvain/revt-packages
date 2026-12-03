@@ -1,0 +1,67 @@
+#!/bin/bash
+# doom: play DOOM on RevT's console.
+#   doom                  the best game found: doom2.wad, doom.wad, then shareware doom1.wad
+#   doom -iwad FILE ...   a specific game file, plus any other fbDOOM/Chocolate Doom option
+# Your own copy of DOOM or DOOM II: put doom.wad or doom2.wad in ~/.local/share/doom
+set -u
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/doom"
+mkdir -p "$DATA"
+
+tty=$(tty 2>/dev/null)
+if [[ "$tty" != /dev/tty[0-9]* ]]; then
+  echo "doom: DOOM draws on the screen, so run it on the VM's own console" >&2
+  echo "      (not over SSH or a serial console)." >&2
+  exit 1
+fi
+if [[ ! -w /dev/fb0 ]]; then
+  echo "doom: can't draw on /dev/fb0: log in as root, or as a user in the video group." >&2
+  exit 1
+fi
+
+args=("$@")
+if [[ " $* " != *" -iwad "* ]]; then
+  iwad=""
+  for name in doom2.wad doom.wad doomu.wad doom1.wad; do
+    for dir in "$DATA" /usr/share/games/doom; do
+      for f in "$dir/$name" "$dir/${name^^}"; do
+        [[ -r "$f" ]] && { iwad=$f; break 3; }
+      done
+    done
+  done
+  [[ -n "$iwad" ]] || { echo "doom: no game data (doom1.wad) found" >&2; exit 1; }
+  args=(-iwad "$iwad" "${args[@]}")
+fi
+
+cat <<'HELP'
+
+  DOOM    arrows  move and turn       Ctrl   fire        Space  open doors
+          Shift   run                 Alt    strafe      1-7    weapons
+          Esc     menu                Tab    map         F10    quit
+
+HELP
+sleep 2
+
+# Saves and settings go to ~/.local/share/doom; the engine's messages to a log there
+cd "$DATA" || exit 1
+/usr/lib/doom/fbdoom "${args[@]}" >"$DATA/doom.log" 2>&1
+status=$?
+
+# The engine gives the console back itself; this is a second safety net in case it
+# was killed: text mode and a normal keyboard again, so you can always type.
+python3 - <<'PY' 2>/dev/null
+import fcntl, os, struct
+KDSETMODE, KD_TEXT, KDGKBMODE, KDSKBMODE, K_MEDIUMRAW, K_UNICODE = 0x4B3A, 0, 0x4B44, 0x4B45, 2, 3
+fd = os.open("/dev/tty", os.O_RDWR)
+fcntl.ioctl(fd, KDSETMODE, KD_TEXT)
+mode = struct.unpack("i", fcntl.ioctl(fd, KDGKBMODE, struct.pack("i", 0)))[0]
+if mode == K_MEDIUMRAW:
+    fcntl.ioctl(fd, KDSKBMODE, K_UNICODE)
+PY
+stty sane 2>/dev/null
+setterm --cursor on 2>/dev/null
+clear
+if ((status != 0)); then
+  echo "doom: the game stopped with an error ($status). Last lines of $DATA/doom.log:" >&2
+  tail -n 8 "$DATA/doom.log" >&2
+fi
+exit "$status"

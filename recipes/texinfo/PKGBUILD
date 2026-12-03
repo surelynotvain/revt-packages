@@ -1,0 +1,24 @@
+# RevT core: GNU documentation system (info, makeinfo) (LFS 13.1 §8.74)
+pkgname=texinfo
+pkgver=7.3
+pkgrel=1
+pkgdesc="GNU documentation system (info, makeinfo)"
+arch=(x86_64)
+url="https://www.gnu.org/software/texinfo/"
+license=(GPL-3.0-or-later)
+depends=(glibc ncurses perl)
+source=(texinfo-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd texinfo-$pkgver
+  ./configure --prefix=/usr
+  make
+}
+
+check() { cd texinfo-$pkgver && make check; }
+
+package() {
+  cd texinfo-$pkgver
+  make DESTDIR="$pkgdir" install
+}

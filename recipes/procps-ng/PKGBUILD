@@ -1,0 +1,24 @@
+# RevT core: Process monitoring tools (ps, top, free, watch) (LFS 13.1 §8.81)
+pkgname=procps-ng
+pkgver=4.0.7
+pkgrel=1
+pkgdesc="Process monitoring tools (ps, top, free, watch)"
+arch=(x86_64)
+url="https://gitlab.com/procps-ng/procps"
+license=(GPL-2.0-or-later LGPL-2.1-or-later)
+depends=(glibc ncurses systemd)
+source=(procps-ng-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+build() {
+  cd procps-ng-$pkgver
+  ./configure --prefix=/usr --docdir=/usr/share/doc/procps-ng-$pkgver --disable-static --disable-kill --enable-watch8bit --with-systemd
+  make
+}
+
+check() { cd procps-ng-$pkgver && make -k check; }
+
+package() {
+  cd procps-ng-$pkgver
+  make DESTDIR="$pkgdir" install
+}

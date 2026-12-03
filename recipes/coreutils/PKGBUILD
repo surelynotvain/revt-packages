@@ -1,0 +1,37 @@
+# RevT core: GNU coreutils (LFS 13.1 §8.62)
+pkgname=coreutils
+pkgver=9.11
+pkgrel=1
+pkgdesc="Basic file, shell and text tools (ls, cp, cat, ...)"
+arch=(x86_64)
+url="https://www.gnu.org/software/coreutils/"
+license=(GPL-3.0-or-later)
+depends=(glibc acl attr libcap openssl gmp)
+source=(coreutils-$pkgver.tar.xz coreutils-$pkgver-i18n-1.patch)
+sha256sums=(SKIP SKIP)
+
+prepare() {
+  cd coreutils-$pkgver
+  # Multibyte-aware cut, fold, pr, ... (LFS patch)
+  patch -Np1 -i ../coreutils-$pkgver-i18n-1.patch
+  autoreconf -fv
+  automake -af
+}
+
+build() {
+  cd coreutils-$pkgver
+  # kill comes from procps-ng and uptime from util-linux
+  ./configure --prefix=/usr --enable-no-install-program=kill,uptime --with-openssl
+  make
+}
+
+check() { cd coreutils-$pkgver && make check; }
+
+package() {
+  cd coreutils-$pkgver
+  make DESTDIR="$pkgdir" install
+  install -d "$pkgdir/usr/sbin" "$pkgdir/usr/share/man/man8"
+  mv "$pkgdir/usr/bin/chroot" "$pkgdir/usr/sbin/chroot"
+  mv "$pkgdir/usr/share/man/man1/chroot.1" "$pkgdir/usr/share/man/man8/chroot.8"
+  sed -i 's/"1"/"8"/' "$pkgdir/usr/share/man/man8/chroot.8"
+}

@@ -1,0 +1,16 @@
+# RevT core: Linux and C library manual pages (LFS 13.1 §8.3)
+pkgname=man-pages
+pkgver=6.18
+pkgrel=1
+pkgdesc="Linux kernel and C library manual pages"
+arch=(any)
+url="https://www.kernel.org/doc/man-pages/"
+license=(GPL-2.0-or-later)
+source=(man-pages-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+package() {
+  cd man-pages-$pkgver
+  rm -f man3/crypt* # libxcrypt ships better crypt(3) pages
+  make -R GIT=false prefix=/usr DESTDIR="$pkgdir" install
+}

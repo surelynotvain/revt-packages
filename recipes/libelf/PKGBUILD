@@ -1,0 +1,24 @@
+# RevT core: libelf from elfutils, needed to build the kernel (LFS 13.1 §8.49)
+pkgname=libelf
+pkgver=0.195
+pkgrel=1
+pkgdesc="Library for reading and writing ELF files (from elfutils)"
+arch=(x86_64)
+url="https://sourceware.org/elfutils/"
+license=(GPL-2.0-or-later LGPL-3.0-or-later)
+depends=(glibc zlib zstd xz bzip2)
+source=(elfutils-$pkgver.tar.bz2)
+sha256sums=(SKIP)
+
+build() {
+  cd elfutils-$pkgver
+  ./configure --prefix=/usr --disable-debuginfod --enable-libdebuginfod=dummy
+  make
+}
+
+package() {
+  cd elfutils-$pkgver
+  make DESTDIR="$pkgdir" -C libelf install
+  install -Dm644 config/libelf.pc "$pkgdir/usr/lib/pkgconfig/libelf.pc"
+  rm -f "$pkgdir/usr/lib/libelf.a"
+}

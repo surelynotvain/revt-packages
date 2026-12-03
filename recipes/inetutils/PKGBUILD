@@ -1,0 +1,32 @@
+# RevT core: basic network clients: ping, hostname, ftp, telnet, traceroute (LFS 13.1 §8.42)
+pkgname=inetutils
+pkgver=2.8
+pkgrel=1
+pkgdesc="Basic networking programs"
+arch=(x86_64)
+url="https://www.gnu.org/software/inetutils/"
+license=(GPL-3.0-or-later)
+depends=(glibc readline ncurses libxcrypt)
+source=(inetutils-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+prepare() {
+  cd inetutils-$pkgver
+  sed -i 's/def HAVE_TERMCAP_TGETENT/ 1/' telnet/telnet.c # builds with GCC 14+
+}
+
+build() {
+  cd inetutils-$pkgver
+  # Servers and the insecure r* tools stay out; logger and whois come from elsewhere
+  ./configure --prefix=/usr --bindir=/usr/bin --localstatedir=/var \
+    --disable-logger --disable-whois --disable-rcp --disable-rexec \
+    --disable-rlogin --disable-rsh --disable-servers
+  make
+}
+
+package() {
+  cd inetutils-$pkgver
+  make DESTDIR="$pkgdir" install
+  install -d "$pkgdir/usr/sbin"
+  mv "$pkgdir/usr/bin/ifconfig" "$pkgdir/usr/sbin/ifconfig"
+}

@@ -1,0 +1,24 @@
+# RevT core: Terminal pager (LFS 13.1 §8.43)
+pkgname=less
+pkgver=704
+pkgrel=1
+pkgdesc="Terminal pager"
+arch=(x86_64)
+url="https://www.greenwoodsoftware.com/less/"
+license=("GPL-3.0-or-later OR BSD-2-Clause")
+depends=(glibc ncurses pcre2)
+source=(less-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd less-$pkgver
+  ./configure --prefix=/usr --sysconfdir=/etc --with-regex=pcre2
+  make
+}
+
+check() { cd less-$pkgver && make check; }
+
+package() {
+  cd less-$pkgver
+  make DESTDIR="$pkgdir" install
+}

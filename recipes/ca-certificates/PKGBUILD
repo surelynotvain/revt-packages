@@ -1,0 +1,24 @@
+# RevT: the certificate authorities trusted for HTTPS (downloads, revpak updates).
+# Mozilla's list, as extracted by the curl project (https://curl.se/docs/caextract.html).
+pkgname=ca-certificates
+pkgver=20261203
+pkgrel=1
+pkgdesc="Certificate authorities trusted for HTTPS (Mozilla's list)"
+arch=(any)
+url="https://curl.se/docs/caextract.html"
+license=(MPL-2.0)
+source=(cacert-2026-12-03.pem)
+sha256sums=(SKIP)
+
+package() {
+  local certs="$pkgdir/etc/ssl/certs"
+  install -Dm644 cacert-2026-12-03.pem "$certs/ca-certificates.crt"
+  ln -s certs/ca-certificates.crt "$pkgdir/etc/ssl/cert.pem"   # OpenSSL's default file
+  # One file per authority plus OpenSSL's hash links: curl looks them up in /etc/ssl/certs
+  awk -v dir="$certs" '
+    /^-----BEGIN CERTIFICATE-----/ { n++; f = sprintf("%s/revt-ca-%03d.pem", dir, n) }
+    f { print > f }
+    /^-----END CERTIFICATE-----/ { close(f); f = "" }' cacert-2026-12-03.pem
+  chmod 644 "$certs"/revt-ca-*.pem
+  openssl rehash "$certs"
+}

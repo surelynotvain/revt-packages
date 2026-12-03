@@ -1,0 +1,25 @@
+# RevT core: extended attributes (LFS 13.1 §8.25)
+pkgname=attr
+pkgver=2.6.0
+pkgrel=1
+pkgdesc="Extended attribute tools and library"
+arch=(x86_64)
+url="https://savannah.nongnu.org/projects/attr"
+license=(LGPL-2.1-or-later GPL-2.0-or-later)
+depends=(glibc)
+backup=(etc/xattr.conf)
+source=(attr-$pkgver.tar.gz)
+sha256sums=(SKIP)
+
+build() {
+  cd attr-$pkgver
+  ./configure --prefix=/usr --disable-static --sysconfdir=/etc --docdir=/usr/share/doc/attr-$pkgver
+  make
+}
+
+check() { cd attr-$pkgver && make check; }
+
+package() {
+  cd attr-$pkgver
+  make DESTDIR="$pkgdir" install
+}

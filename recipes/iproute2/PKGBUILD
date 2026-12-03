@@ -1,0 +1,28 @@
+# RevT core: the ip command and other network configuration tools (LFS 13.1 §8.68)
+pkgname=iproute2
+pkgver=7.1.0
+pkgrel=1
+pkgdesc="IP routing and network configuration utilities (ip, ss, tc)"
+arch=(x86_64)
+url="https://wiki.linuxfoundation.org/networking/iproute2"
+license=(GPL-2.0-or-later)
+depends=(glibc libelf libcap)
+source=(iproute2-$pkgver.tar.xz)
+sha256sums=(SKIP)
+
+prepare() {
+  cd iproute2-$pkgver
+  # arpd needs Berkeley DB, which RevT doesn't ship
+  sed -i /ARPD/d Makefile
+  rm -f man/man8/arpd.8
+}
+
+build() {
+  cd iproute2-$pkgver
+  make NETNS_RUN_DIR=/run/netns CCOPTS="$CFLAGS"
+}
+
+package() {
+  cd iproute2-$pkgver
+  make DESTDIR="$pkgdir" SBINDIR=/usr/sbin install
+}

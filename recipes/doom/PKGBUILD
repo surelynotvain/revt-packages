@@ -1,0 +1,38 @@
+# RevT: DOOM (1993) on the console, before RevT has a desktop. The engine is id
+# Software's GPL source release in the fbDOOM port, which draws straight to /dev/fb0 and
+# reads the keyboard from the virtual terminal. The data is the shareware Episode 1
+# (Knee-Deep in the Dead, DOOM v1.9), which id allows to be shared unmodified. The full
+# game (doom.wad, doom2.wad) is picked up automatically from ~/.local/share/doom.
+pkgname=doom
+_commit=e52885ff8a4cba99586c33b09339a9a56a69c041
+pkgver=0.20261021
+pkgrel=1
+pkgdesc="DOOM on the console: id Software's engine (fbDOOM) with shareware Episode 1"
+arch=(x86_64)
+url="https://github.com/maximevince/fbDOOM"
+license=(GPL-2.0-only LicenseRef-DOOM-shareware)
+depends=(glibc kbd util-linux python)
+source=(fbdoom-${_commit::7}.tar.gz doom1.wad revt-fbdoom.patch doom)
+noextract=(doom1.wad)
+sha256sums=(SKIP 1d7d43be501e67d927e415e0b8f3e29c3bf33075e859721816f652a526cac771 SKIP SKIP)
+
+prepare() {
+  cd fbDOOM-$_commit
+  # Give the console back on any exit (quit, error, crash), no fbcon drawing over the
+  # game, no quitting on Backspace, and the driver's real line length (see the patch)
+  patch -p1 -i ../revt-fbdoom.patch
+}
+
+build() {
+  cd fbDOOM-$_commit/fbdoom
+  # The 1990s C uses `false`/`true` as enum names, which C23 (gcc 15+ default) forbids
+  CFLAGS+=" -std=gnu17"
+  make NOSDL=1
+}
+
+package() {
+  install -Dm755 fbDOOM-$_commit/fbdoom/fbdoom "$pkgdir/usr/lib/doom/fbdoom"
+  install -Dm644 doom1.wad "$pkgdir/usr/share/games/doom/doom1.wad"
+  install -Dm755 doom "$pkgdir/usr/bin/doom"
+  install -Dm644 fbDOOM-$_commit/README.TXT "$pkgdir/usr/share/doc/doom/README.TXT"
+}
